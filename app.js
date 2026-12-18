@@ -1048,6 +1048,7 @@
       '<button class="tb' + (PREF.tj ? ' on' : '') + '" id="k-col" aria-pressed="' + PREF.tj + '">Tajwīd-Farben</button></div>' +
       '<div class="ktools"><button class="kbtn" id="k-page"><span class="play" aria-hidden="true">▶</span> Seite anhören</button>' +
       '<button class="kbtn" id="k-sura"><span class="play" aria-hidden="true">▶</span> Sure anhören</button>' +
+      '<button class="kbtn" id="k-range"><span class="play" aria-hidden="true">▶</span> Von … bis</button>' +
       '<button class="kbtn kfont" id="k-font" aria-label="Schrift wechseln">' + (KDIY ? 'Schrift: Diyanet' : 'Schrift: Medina') + '</button>' +
       (KDIY ? '<button class="kbtn kfont' + (KBOOK ? ' on' : '') + '" id="k-book" aria-pressed="' + KBOOK + '">Wie im Buch</button>' : '') +
       (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
@@ -1183,11 +1184,41 @@
         kStart(kItems([su, 1], su, KSURA[su][1], true), 'Ganze Sure ' + sname(su));
       }
       else if (id === 'k-pos') kPicker();
+      else if (id === 'k-range') kRange();
     };
   }
   // Surennamen, die auf einer Seite beginnen (ohne Seitendaten)
   function kStarts(p) { var o = []; for (var ss in KSURA) if (KSURA[ss][0] === p) o.push(sname(+ss)); return o.join(' · '); }
   function kPickTitle(p) { var x = KSTART[p - 1]; return kStarts(p) || (x ? sname(x[0]) + ' ' + x[0] + ':' + x[1] : ''); }
+  /* Von–bis anhören: Sure und Vers frei wählen, auch über mehrere Suren; jeden Vers auf Wunsch mehrmals */
+  function kRange() {
+    var A = kPageAyahs(K.page), x = K.sel || A[0], last = kGet('elifba-k-range', null);
+    var f = x, t = [x[0], KSURA[x[0]][1]], rep = last && last.r || 1;
+    var v = document.createElement('div'); v.className = 'steplist';
+    var suraOpts = function (sel) { var o = ''; for (var i = 1; i <= 114; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + ' · ' + esc(sname(i)) + '</option>'; return o; };
+    var ayaOpts = function (s, sel) { var o = ''; for (var i = 1; i <= KSURA[s][1]; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>Vers ' + i + '</option>'; return o; };
+    v.innerHTML = '<div class="sl-in krange"><b>Von … bis anhören</b>' +
+      '<label>Von</label><div class="krow"><select id="kr-fs">' + suraOpts(f[0]) + '</select><select id="kr-fa">' + ayaOpts(f[0], f[1]) + '</select></div>' +
+      '<label>Bis</label><div class="krow"><select id="kr-ts">' + suraOpts(t[0]) + '</select><select id="kr-ta">' + ayaOpts(t[0], t[1]) + '</select></div>' +
+      '<label>Jeden Vers</label><div class="krow"><select id="kr-r">' + [1, 2, 3, 5, 7, 10].map(function (n) { return '<option value="' + n + '"' + (n === rep ? ' selected' : '') + '>' + n + '× anhören</option>'; }).join('') + '</select></div>' +
+      '<p class="kr-msg" aria-live="polite"></p>' +
+      '<button class="kr-go">▶ Abspielen</button><button class="sl-x">Schließen</button></div>';
+    document.body.appendChild(v);
+    var $ = function (id) { return v.querySelector('#' + id); };
+    $('kr-fs').onchange = function () { var s = +this.value; $('kr-fa').innerHTML = ayaOpts(s, 1); if (+$('kr-ts').value < s) { $('kr-ts').value = s; $('kr-ta').innerHTML = ayaOpts(s, KSURA[s][1]); } };
+    $('kr-ts').onchange = function () { var s = +this.value; $('kr-ta').innerHTML = ayaOpts(s, KSURA[s][1]); };
+    v.onclick = function (ev) {
+      if (ev.target.classList.contains('kr-go')) {
+        var fs = +$('kr-fs').value, fa = +$('kr-fa').value, ts = +$('kr-ts').value, ta = +$('kr-ta').value, r = +$('kr-r').value;
+        if (ts < fs || (ts === fs && ta < fa)) { v.querySelector('.kr-msg').textContent = '„Bis“ muss nach „Von“ liegen.'; return; }
+        store('elifba-k-range', JSON.stringify({ r: r }));
+        var items = kItems([fs, fa], ts, ta, true), out = [];
+        items.forEach(function (it) { for (var i = 0; i < (it.bas ? 1 : r); i++) out.push(it); });
+        v.remove();
+        kStart(out, kRef(fs, fa) + ' bis ' + kRef(ts, ta) + (r > 1 ? ' · je ' + r + '×' : ''));
+      } else if (ev.target === v || ev.target.classList.contains('sl-x')) v.remove();
+    };
+  }
   function kPicker() {
     var v = document.createElement('div'); v.className = 'steplist';
     var fill = function (set) {
