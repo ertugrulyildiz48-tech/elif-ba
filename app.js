@@ -745,7 +745,7 @@
   function lastPos() {
     try { var p = JSON.parse(store('elifba-last') || 'null'); if (!p) return null; var L = D.lessons.filter(function (x) { return x.id === p.l; })[0]; return L ? { L: L, s: p.s, n: p.n } : null; } catch (e) { return null; }
   }
-  var PREF = { dark: store('elifba-dark') === '1', size: store('elifba-size') || '1', tj: store('elifba-tj') === '1' };
+  var PREF = { dark: store('elifba-dark') === '1', size: store('elifba-size') || '1', tj: store('elifba-tj') !== '0' };
   function applyPrefs() {
     var r = document.documentElement;
     r.classList.toggle('dark', PREF.dark); r.classList.toggle('tj', PREF.tj); r.style.setProperty('--as', PREF.size);
@@ -818,6 +818,69 @@
   var KNAME_AR = { 1: 'الفَاتِحَةِ', 2: 'البَقَرَةِ', 3: 'آلِ عِمْرَانَ', 4: 'النِّسَاءِ', 5: 'المَائِدَةِ', 6: 'الأَنْعَامِ', 7: 'الأَعْرَافِ', 8: 'الأَنْفَالِ', 9: 'التَّوْبَةِ', 10: 'يُونُسَ', 11: 'هُودٍ', 12: 'يُوسُفَ', 13: 'الرَّعْدِ', 14: 'إِبْرَاهِيمَ', 15: 'الحِجْرِ', 16: 'النَّحْلِ', 17: 'الإِسْرَاءِ', 18: 'الكَهْفِ', 19: 'مَرْيَمَ', 20: 'طه', 21: 'الأَنْبِيَاءِ', 22: 'الحَجِّ', 23: 'المُؤْمِنُونَ', 24: 'النُّورِ', 25: 'الفُرْقَانِ', 26: 'الشُّعَرَاءِ', 27: 'النَّمْلِ', 28: 'القَصَصِ', 29: 'العَنْكَبُوتِ', 30: 'الرُّومِ', 31: 'لُقْمَانَ', 32: 'السَّجْدَةِ', 33: 'الأَحْزَابِ', 34: 'سَبَإٍ', 35: 'فَاطِرٍ', 36: 'يسٓ', 37: 'الصَّافَّاتِ', 38: 'صٓ', 39: 'الزُّمَرِ', 40: 'غَافِرٍ', 41: 'فُصِّلَتْ', 42: 'الشُّورَى', 43: 'الزُّخْرُفِ', 44: 'الدُّخَانِ', 45: 'الجَاثِيَةِ', 46: 'الأَحْقَافِ', 47: 'مُحَمَّدٍ', 48: 'الفَتْحِ', 49: 'الحُجُرَاتِ', 50: 'قٓ', 51: 'الذَّارِيَاتِ', 52: 'الطُّورِ', 53: 'النَّجْمِ', 54: 'القَمَرِ', 55: 'الرَّحْمَنِ', 56: 'الوَاقِعَةِ', 57: 'الحَدِيدِ', 58: 'المُجَادَلَةِ', 59: 'الحَشْرِ', 60: 'المُمْتَحَنَةِ', 61: 'الصَّفِّ', 62: 'الجُمُعَةِ', 63: 'المُنَافِقُونَ', 64: 'التَّغَابُنِ', 65: 'الطَّلَاقِ', 66: 'التَّحْرِيمِ', 67: 'المُلْكِ', 68: 'القَلَمِ', 69: 'الحَاقَّةِ', 70: 'المَعَارِجِ', 71: 'نُوحٍ', 72: 'الجِنِّ', 73: 'المُزَّمِّلِ', 74: 'المُدَّثِّرِ', 75: 'القِيَامَةِ', 76: 'الإِنْسَانِ', 77: 'المُرْسَلَاتِ', 78: 'النَّبَإِ', 79: 'النَّازِعَاتِ', 80: 'عَبَسَ', 81: 'التَّكْوِيرِ', 82: 'الانْفِطَارِ', 83: 'المُطَفِّفِينَ', 84: 'الانْشِقَاقِ', 85: 'البُرُوجِ', 86: 'الطَّارِقِ', 87: 'الأَعْلَى', 88: 'الغَاشِيَةِ', 89: 'الفَجْرِ', 90: 'البَلَدِ', 91: 'الشَّمْسِ', 92: 'اللَّيْلِ', 93: 'الضُّحَى', 94: 'الشَّرْحِ', 95: 'التِّينِ', 96: 'العَلَقِ', 97: 'القَدْرِ', 98: 'البَيِّنَةِ', 99: 'الزَّلْزَلَةِ', 100: 'العَادِيَاتِ', 101: 'القَارِعَةِ', 102: 'التَّكَاثُرِ', 103: 'العَصْرِ', 104: 'الهُمَزَةِ', 105: 'الفِيلِ', 106: 'قُرَيْشٍ', 107: 'المَاعُونِ', 108: 'الكَوْثَرِ', 109: 'الكَافِرُونَ', 110: 'النَّصْرِ', 111: 'المَسَدِ', 112: 'الإِخْلَاصِ', 113: 'الفَلَقِ', 114: 'النَّاسِ' };
   var KAUDIO = 'https://everyayah.com/data/Husary_128kbps/', KAUDIO2 = 'https://everyayah.com/data/Husary_64kbps/', KREC = 'Maḥmūd Khalīl al-Ḥuṣarī';
   function kUrl(s, a) { return KAUDIO + pad(s, 3) + pad(a, 3) + '.mp3'; }
+  // Schrift: Diyanet (türkischer Mushaf, Shaikh Hamdullah) oder Madinah-Mushaf. Standard: Diyanet.
+  var KDIY = store('elifba-kfont') !== 'm';
+  var KDBAS = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ";
+  var KDRULE = ['', 'M.T.', 'M.Mut.', 'M.Mun.', 'M.Lazım', 'İ.M.Günne', 'İ.B.Günne', 'İklab', 'İhfa', 'Dudak İ.', 'İ.Misl.', 'İ.Mütec.', 'İ.Mütek.', 'Kalkale'];
+  (function () {
+    var css = '';
+    for (var i = 1; i < KDRULE.length; i++) { var r = D.rules[KDRULE[i]]; if (r) css += 'html.tj .dpage i.r' + i + '{color:' + r.color + '}html.dark.tj .dpage i.r' + i + '{color:' + r.color + ';filter:brightness(1.7)}'; }
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  })();
+  function kArNum(n) { return String(n).replace(/\d/g, function (d) { return String.fromCharCode(0x660 + +d); }); }
+  var kdLoading = {};
+  function kLoadD(set, cb) {
+    if (window.DIY && window.DIY[set]) return cb(true);
+    if (!kdLoading[set]) {
+      kdLoading[set] = [];
+      var sc = document.createElement('script'); sc.src = 'koran/d' + set + '.js?v=d1';
+      var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
+      sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
+      document.head.appendChild(sc);
+    }
+    kdLoading[set].push(cb);
+  }
+  function kReady(set) { return KDIY ? !!(window.DIY && window.DIY[set]) : !!(window.MUSHAF && window.MUSHAF[set] && kFontDone.ready && kFontDone.ready[set]); }
+  function kLoadAny(set, cb) { if (KDIY) kLoadD(set, cb); else kLoad(set, cb); }
+  // Verse, die auf Seite p beginnen
+  function kStartList(p) {
+    var out = [], x = KSTART[p - 1], y = KSTART[p] || [115, 1], s = x[0], a = x[1];
+    while (s < y[0] || (s === y[0] && a < y[1])) { out.push([s, a]); a++; if (a > KSURA[s][1]) { s++; a = 1; if (!KSURA[s]) break; } }
+    return out;
+  }
+  function kDiyPage(p) {
+    var V = window.DIY[K.set], A = kStartList(p), h = '', open = false, used = {};
+    A.forEach(function (x) {
+      var s = x[0], a = x[1];
+      if (a === 1) {
+        if (open) { h += '</p>'; open = false; }
+        h += '<div class="dh"><button class="ksura" data-s="' + s + '" aria-label="Sure ' + esc(sname(s)) + ' anhören"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + '</span></button></div>';
+        if (s !== 1 && s !== 9) h += '<div class="db"><button class="kbas" data-s="' + s + '" aria-label="Basmala anhören">' + KDBAS + '</button></div>';
+      }
+      if (!open) { h += '<p class="dtx">'; open = true; }
+      var seg = V[s + ':' + a] || [];
+      h += '<span class="t" data-a="' + s + ':' + a + '">' + seg.map(function (g) { if (typeof g === 'string') return g; used[g[1]] = 1; return '<i class="r' + g[1] + '">' + g[0] + '</i>'; }).join('') + '</span> <span class="dn">\u06dd' + kArNum(a) + '</span> ';
+    });
+    if (open) h += '</p>';
+    K.used = used;
+    return h;
+  }
+  function kLegend() {
+    if (!KDIY || !PREF.tj || !K.used) return '';
+    var seen = {}, items = [];
+    Object.keys(K.used).sort(function (a, b) { return a - b; }).forEach(function (i) {
+      var k = KDRULE[i], r = D.rules[k]; if (!r) return;
+      var key = r.color + (r.name || k); if (seen[key]) return; seen[key] = 1;
+      items.push('<span class="klg-i"><i style="background:' + r.color + '"></i>' + esc(k) + ' <small>' + esc(r.name || '') + '</small></span>');
+    });
+    return items.length ? '<div class="klg" aria-label="Tajwīd-Regeln auf dieser Seite">' + items.join('') + '</div>' : '';
+  }
+  function kVerseRules(s, a) {
+    if (!KDIY || !window.DIY || !window.DIY[K.set]) return '';
+    var seg = window.DIY[K.set][s + ':' + a] || [], o = [];
+    seg.forEach(function (g) { if (typeof g !== 'string') { var k = KDRULE[g[1]]; if (o.indexOf(k) < 0) o.push(k); } });
+    return o.length ? 'Regeln: ' + o.join(', ') : '';
+  }
   function kSetOf(p) { for (var k in KSETS) if (p >= KSETS[k].from && p <= KSETS[k].to) return k; return null; }
   function kRef(s, a) { return sname(s) + ' ' + s + ':' + a; }
   function kGet(k, def) { try { return JSON.parse(store(k) || 'null') || def; } catch (e) { return def; } }
@@ -863,6 +926,7 @@
 
   var K = { set: null, page: 0, sel: null, mode: null, list: null, idx: -1, max: KMAX };
   function kPageAyahs(p) {
+    if (KDIY) return kStartList(p);
     var out = [], seen = {}, L = window.MUSHAF[kSetOf(p)].pages[p];
     L.forEach(function (l) { if (l[0] === 'l') l[1].forEach(function (t) { var k = t[1] + ':' + t[2]; if (!seen[k]) { seen[k] = 1; out.push([t[1], t[2]]); } }); });
     return out;
@@ -877,14 +941,14 @@
   // Seite zeigen; liegt sie in einem anderen Juz, erst dessen Datei laden
   function kShow(p, dir, then) {
     var set = kSetOf(p); if (!set) return;
-    if (window.MUSHAF && window.MUSHAF[set] && kFontDone.ready && kFontDone.ready[set]) { K.set = set; kRender(p, dir); if (then) then(); return; }
-    kLoad(set, function (ok) {
+    if (kReady(set)) { K.set = set; kRender(p, dir); if (then) then(); return; }
+    kLoadAny(set, function (ok) {
       if (!ok) { app.innerHTML = '<div class="stale"><b>Diese Koran-Seite konnte nicht geladen werden.</b> Bitte Internetverbindung prüfen.</div>'; return; }
       K.set = set; kRender(p, dir); if (then) then();
     });
   }
   function kPrefetch(p) {
-    [p + 2, p - 2].forEach(function (q) { var k = kSetOf(q); if (k && k !== K.set && !(window.MUSHAF && window.MUSHAF[k])) kLoad(k, function () {}); });
+    [p + 2, p - 2].forEach(function (q) { var k = kSetOf(q); if (k && k !== K.set && !kReady(k)) kLoadAny(k, function () {}); });
   }
   function kPageSuras(p) { var o = []; kPageAyahs(p).forEach(function (x) { if (o.indexOf(x[0]) < 0) o.push(x[0]); }); return o; }
   function kSave() { if (K.page) store('elifba-k', JSON.stringify({ p: K.page, s: K.sel ? K.sel[0] : 0, a: K.sel ? K.sel[1] : 0 })); }
@@ -898,7 +962,7 @@
     }).join('') + '</div>';
   }
   function kFit() {
-    var pg = app.querySelector('.mpage'); if (!pg) return;
+    var pg = app.querySelector('.mpage'); if (!pg || KDIY) return;
     var w = pg.parentNode.clientWidth - 2 * 12, top = document.querySelector('.top');
     var hAvail = window.innerHeight - (top ? top.offsetHeight : 0) - 190;
     var fw = w / K.max, fh = hAvail / (15 * 1.8);
@@ -915,20 +979,21 @@
   function kPad(n, after) { var k = 15 - n; if (k <= 0) return ''; k = after ? k - (k >> 1) : k >> 1; return new Array(k + 1).join('<div class="ml"></div>'); }
   function kRender(p, dir) {
     K.page = p; var set = K.set;
-    var L = window.MUSHAF[set].pages[p];
+    var L = KDIY ? null : window.MUSHAF[set].pages[p];
     var h = '<div class="kbar"><a class="kback" href="koran/#" aria-label="Zur Übersicht">‹ Übersicht</a>' +
       '<div class="ktitle"><b>' + esc(kTitle(p)) + '</b><small>Seite ' + p + ' · Juz ' + kJuz(p) + '</small></div>' +
       '<button class="tb' + (PREF.tj ? ' on' : '') + '" id="k-col" aria-pressed="' + PREF.tj + '">Tajwīd-Farben</button></div>' +
       '<div class="ktools"><button class="kbtn" id="k-page"><span class="play" aria-hidden="true">▶</span> Seite anhören</button>' +
-      '<button class="kbtn" id="k-sura"><span class="play" aria-hidden="true">▶</span> Sure anhören</button></div>' +
-      '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1) +
-      '<div class="mno">' + arnum(p) + '</div></div></div>' +
+      '<button class="kbtn" id="k-sura"><span class="play" aria-hidden="true">▶</span> Sure anhören</button>' +
+      '<button class="kbtn kfont" id="k-font" aria-label="Schrift wechseln">' + (KDIY ? 'Schrift: Diyanet' : 'Schrift: Medina') + '</button></div>' +
+      '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? kDiyPage(p) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
+      '<div class="mno">' + arnum(p) + '</div></div></div>' + kLegend() +
       '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
       '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
       '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
       '<p class="hint kh">Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.</p>';
     app.innerHTML = h;
-    app.querySelector('.mpage').className += ' mp' + p;
+    app.querySelector('.mpage').className += KDIY ? ' dpage' : ' mp' + p;
     kFit(); kPaint(); kSave(); kPrefetch(p);
     document.title = 'Koran · Seite ' + p + ' · Elif Ba Ikra';
     if (history.replaceState) history.replaceState(null, '', '#p' + p);
@@ -996,7 +1061,8 @@
     var t = cur && cur.bas ? 'Basmala · vor ' + sname(cur.s) : x ? kRef(x[0], x[1]) : '';
     var marked = x && kMarks().indexOf(x[0] + ':' + x[1]) > -1;
     bar.querySelector('.kp-t').textContent = t;
-    bar.querySelector('.kp-s').textContent = playing ? (K.list.length > 1 ? K.label + ' · ' : '') + KREC + (audio.paused ? ' · pausiert' : '') : 'Vers ausgewählt';
+    var vr = x ? kVerseRules(x[0], x[1]) : '';
+    bar.querySelector('.kp-s').textContent = playing ? (K.list.length > 1 ? K.label + ' · ' : '') + KREC + (audio.paused ? ' · pausiert' : '') : (vr || 'Vers ausgewählt');
     var pb = bar.querySelector('#kp-play'); pb.textContent = playing && !audio.paused ? '❚❚' : '▶'; pb.setAttribute('aria-label', playing && !audio.paused ? 'Pause' : 'Vers anhören');
     var mb = bar.querySelector('#kp-mark'); mb.classList.toggle('on', !!marked); mb.textContent = marked ? '★ Markiert' : '☆ Markieren'; mb.disabled = !x;
     bar.querySelector('#kp-rate').textContent = (rate === 1 ? '1' : rate === 0.75 ? '¾' : '½') + '×';
@@ -1025,7 +1091,8 @@
       var id = ev.target.closest('button, a') && ev.target.closest('button, a').id;
       if (id === 'k-next') kGo(K.page + 1, 1);
       else if (id === 'k-prev') kGo(K.page - 1, -1);
-      else if (id === 'k-col') { PREF.tj = !PREF.tj; store('elifba-tj', PREF.tj ? '1' : '0'); applyPrefs(); var b = document.getElementById('k-col'); b.classList.toggle('on', PREF.tj); b.setAttribute('aria-pressed', String(PREF.tj)); }
+      else if (id === 'k-col') { PREF.tj = !PREF.tj; store('elifba-tj', PREF.tj ? '1' : '0'); applyPrefs(); if (KDIY) { var y = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y); } else { var b = document.getElementById('k-col'); b.classList.toggle('on', PREF.tj); b.setAttribute('aria-pressed', String(PREF.tj)); } }
+      else if (id === 'k-font') { KDIY = !KDIY; store('elifba-kfont', KDIY ? 'd' : 'm'); var pp = K.page; K.page = 0; K.max = KMAX; kShow(pp, 0); }
       else if (id === 'k-page') { var A = kPageAyahs(K.page); kStart(kItems(A[0], A[A.length - 1][0], A[A.length - 1][1], true), 'Seite ' + K.page); }
       else if (id === 'k-sura') {
         var su = K.sel ? K.sel[0] : kPageSuras(K.page).filter(function (s) { return KSURA[s][0] === K.page; })[0] || kPageSuras(K.page)[0];
@@ -1119,7 +1186,7 @@
   function kHome() {
     K.page = 0; K.sel = null; kBar();
     var last = kGet('elifba-k', null), marks = kMarks();
-    var h = '<div class="khead"><h1>Koran</h1><p class="hint">Alle 114 Suren, Seite für Seite wie im Madinah-Mushaf. Jeder Vers zum Anhören.</p></div>';
+    var h = '<div class="khead"><h1>Koran</h1><p class="hint">Alle 114 Suren in der Schrift des Diyanet-Mushafs, mit Tajwīd-Farben wie im Heft. Jeder Vers zum Anhören.</p></div>';
     if (last && last.p) h += '<a class="resume" href="koran/#p' + last.p + '"><b>Weiterlesen</b><small>Seite ' + last.p + (last.s ? ' · ' + esc(kRef(last.s, last.a)) : '') + '</small></a>';
     h += '<section class="ksec"><h2>Der ganze Koran · 114 Suren · 604 Seiten</h2><div class="seg ktabs" data-name="ktab"><button data-v="s" class="on">Suren</button><button data-v="p">Juz</button></div><ul class="list ksl">';
     for (var s = 1; s <= 114; s++) h += '<li><a href="koran/#s' + s + '"><span class="num">' + s + '</span><span class="t">' + esc(sname(s)) + '<small>' + KSURA[s][1] + ' Verse · Seite ' + KSURA[s][0] + '</small></span><span class="ar">' + KNAME_AR[s] + '</span></a></li>';
@@ -1127,7 +1194,7 @@
     for (var j = 1; j <= 30; j++) { var S = KSETS[j], x = KSTART[S.from - 1]; h += '<li><a href="koran/#p' + S.from + '"><span class="num">' + j + '</span><span class="t">' + j + '. Juz<small>Seite ' + S.from + ' bis ' + S.to + ' · ab ' + esc(kRef(x[0], x[1])) + '</small></span></a></li>'; }
     h += '</ul></section>';
     if (marks.length) h += '<section class="ksec"><h2>Markierte Verse</h2><ul class="list">' + marks.map(function (k) { var x = k.split(':'); return '<li><a href="koran/#a' + k + '"><span class="num">★</span><span class="t">' + esc(kRef(+x[0], +x[1])) + '<small></small></span></a></li>'; }).join('') + '</ul></section>';
-    h += '<footer>Mushaf-Seiten: Schrift der King-Fahd-Druckerei Medina (Ausgabe 1441, Tajwīd-Fassung über das Quranic Universal Library). Rezitation: ' + KREC + ' (everyayah.com).</footer>';
+    h += '<footer>Diyanet-Schrift: Shaikh Hamdullah Mushaf (Muhammet Abay), Text wie im Mushaf der Diyanet. Tajwīd-Stellen: cpfair/quran-tajweed (CC BY 4.0). Medina-Schrift: King-Fahd-Druckerei (Ausgabe 1441, über das Quranic Universal Library). Seitenzahlen wie im Madinah-Mushaf. Rezitation: ' + KREC + ' (everyayah.com).</footer>';
     app.innerHTML = h; app.onclick = null;
     document.title = 'Koran · Elif Ba Ikra';
     var tabs = app.querySelector('.ktabs');
@@ -1152,7 +1219,7 @@
     var set = kSetOf(p);
     if (!set) { kHome(); return; }
     app.innerHTML = '<p class="hint kload">Seite wird geladen …</p>';
-    kLoad(set, function (ok) {
+    kLoadAny(set, function (ok) {
       if (!ok) { app.innerHTML = '<div class="stale"><b>Die Koran-Seiten fehlen (' + esc(KSETS[set].file) + ').</b> Beim Hochladen auf GitHub muss der Ordner „koran“ mit allen 31 Dateien dabei sein. Ohne Internet gehen nur die Seiten, die schon einmal geladen wurden.</div>'; return; }
       K.set = set; K.max = KMAX;
       K.sel = sel; kBindPage(); kRender(p, 0);
