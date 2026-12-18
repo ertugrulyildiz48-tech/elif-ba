@@ -1062,7 +1062,7 @@
     app.querySelector('.mpage').className += KDIY ? ' dpage' + (KBOOK ? ' book' : '') + (p <= 2 ? ' p12' : '') : ' mp' + p;
     if (KDIY) kFitD(); else kFit(); kPaint(); kSave(); kPrefetch(p);
     document.title = 'Koran · Seite ' + p + ' · Elif Ba Ikra';
-    if (history.replaceState) history.replaceState(null, '', '#p' + p);
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#p' + p);
   }
   function kPaint() {
     var marks = kMarks(), sel = K.sel ? K.sel[0] + ':' + K.sel[1] : '', pl = K.list && K.idx >= 0 && K.list[K.idx] && !K.list[K.idx].bas ? K.list[K.idx].s + ':' + K.list[K.idx].a : '';
@@ -1385,6 +1385,8 @@
   var q = new URLSearchParams(location.search).get('l');
   if (id === '' && q !== null) id = q;
   var L = id === '' || id === undefined ? null : D.lessons.filter(function (x) { return String(x.id) === String(id); })[0];
+  // alte Koran-Links ohne „koran/“ (z. B. …/elif-ba/#p1) auf die Koran-Seite umleiten
+  if (view !== 'koran' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
   if (view === 'koran') { topBar('koran'); koranPage(); }
   else if (L) { topBar(''); lessonPage(L); }
   else { topBar('lektionen'); overview(); }
