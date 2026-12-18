@@ -385,7 +385,8 @@
       var id = s.anchor || 'abschnitt-' + (i + 1), auf = s.kind === 'aufgabe', MK = auf ? mkFor(L, s.page) : null;
       var pages = {}; pages[s.page] = 1; s.parts.forEach(function (p) { if (p.page) pages[p.page] = 1; });
       var marks = [id].concat(Object.keys(pages).map(function (pg) { return 's-' + pg; }));
-      if (/Wiederholung/.test(s.title)) { pending = pending.concat(marks); return; }
+      // Wiederholungen entfallen; in der Einleitung gibt es noch keine Leseübungen (man kennt die Regeln ja noch nicht)
+      if (/Wiederholung/.test(s.title) || L.id === 0) { pending = pending.concat(marks); return; }
       var body = [], live = !!MK;
       s.parts.forEach(function (p, pi) {
         if (p._in) return;
