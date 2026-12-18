@@ -3,10 +3,9 @@
   var D = window.ELIFBA, app = document.getElementById('app');
   var IMG = window.ELIFBA_IMG || {};
   var AYAH = 'https://everyayah.com/data/Husary_128kbps/';
-  var WORD = 'https://audio.qurancdn.com/';
   var SURAH = 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/';
-  var CLIP = 'https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/';
   var LETTER = 'https://www.islamcan.com/learn-arabic/arabic-alphabets/';
+  var CLIP = 'https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/';
 
   var SN = 'Al-Fātiḥa|Al-Baqara|Āl ʿImrān|An-Nisāʾ|Al-Māʾida|Al-Anʿām|Al-Aʿrāf|Al-Anfāl|At-Tauba|Yūnus|Hūd|Yūsuf|Ar-Raʿd|Ibrāhīm|Al-Ḥidschr|An-Naḥl|Al-Isrāʾ|Al-Kahf|Maryam|Ṭā-Hā|Al-Anbiyāʾ|Al-Ḥadsch|Al-Muʾminūn|An-Nūr|Al-Furqān|Asch-Schuʿarāʾ|An-Naml|Al-Qaṣaṣ|Al-ʿAnkabūt|Ar-Rūm|Luqmān|As-Sadschda|Al-Aḥzāb|Sabaʾ|Fāṭir|Yā-Sīn|Aṣ-Ṣāffāt|Ṣād|Az-Zumar|Ghāfir|Fuṣṣilat|Asch-Schūrā|Az-Zuchruf|Ad-Duchān|Al-Dschāthiya|Al-Aḥqāf|Muḥammad|Al-Fatḥ|Al-Ḥudschurāt|Qāf|Adh-Dhāriyāt|Aṭ-Ṭūr|An-Nadschm|Al-Qamar|Ar-Raḥmān|Al-Wāqiʿa|Al-Ḥadīd|Al-Mudschādala|Al-Ḥaschr|Al-Mumtaḥana|Aṣ-Ṣaff|Al-Dschumuʿa|Al-Munāfiqūn|At-Taghābun|Aṭ-Ṭalāq|At-Taḥrīm|Al-Mulk|Al-Qalam|Al-Ḥāqqa|Al-Maʿāridsch|Nūḥ|Al-Dschinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyāma|Al-Insān|Al-Mursalāt|An-Nabaʾ|An-Nāziʿāt|ʿAbasa|At-Takwīr|Al-Infiṭār|Al-Muṭaffifīn|Al-Inschiqāq|Al-Burūdsch|Aṭ-Ṭāriq|Al-Aʿlā|Al-Ghāschiya|Al-Fadschr|Al-Balad|Asch-Schams|Al-Lail|Aḍ-Ḍuḥā|Asch-Scharḥ|At-Tīn|Al-ʿAlaq|Al-Qadr|Al-Bayyina|Az-Zalzala|Al-ʿĀdiyāt|Al-Qāriʿa|At-Takāthur|Al-ʿAṣr|Al-Humaza|Al-Fīl|Quraisch|Al-Māʿūn|Al-Kauthar|Al-Kāfirūn|An-Naṣr|Al-Masad|Al-Ichlāṣ|Al-Falaq|An-Nās'.split('|');
   function sname(n) { return SN[n - 1] || ('Sure ' + n); }
@@ -72,10 +71,9 @@
   function playCard(ex, el) {
     var a = ex.aud; if (!a) return;
     var k = a.k.split(':'), ref = sname(+k[0]) + ' ' + a.k;
-    // Ein Wort: Einzelaufnahme (quran.com). Mehrere Wörter: genau diese Wörter aus al-Ḥuṣarīs Aufnahme
-    // (Wortzeiten von quran.com), damit der Tajwīd zwischen den Wörtern hörbar bleibt. Ganzer Vers nur bei Verskarten.
-    if (a.t === 'w' && a.u.length === 1) play([WORD + a.u[0]], ref, 'Genau dieses Wort (quran.com)', el);
-    else if (a.t === 'w' && a.c) playClip(CLIP + (+k[0]) + '.mp3', a.c[0], a.c[1], ref, 'Genau diese Wörter · Maḥmūd Khalīl al-Ḥuṣarī', el);
+    // Nur al-Ḥuṣarī: Wörter werden genau aus seiner Surenaufnahme ausgeschnitten (Wortzeiten von quran.com).
+    // Ohne Wortzeit bleibt die Karte stumm. Ganzer Vers nur bei Verskarten.
+    if (a.t === 'w' && a.c) playClip(CLIP + (+k[0]) + '.mp3', a.c[0], a.c[1], ref, (a.u.length === 1 ? 'Genau dieses Wort' : 'Genau diese Wörter') + ' · Maḥmūd Khalīl al-Ḥuṣarī', el);
     else if (a.t === 'w') return;
     else play([ayahUrl(+k[0], +k[1])], ref, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el);
   }
@@ -165,24 +163,23 @@
         '<span class="ar">' + l[0] + '</span><span class="nm">' + esc(l[1]) + '</span></button>';
     }).join('');
     return '<section id="buchstaben"><h2>Woher kommen die Buchstaben? · Makhārij</h2>' +
-      '<p>Jeder Buchstabe hat seinen festen Austrittsort. Es gibt fünf Bereiche. Die Farbe ist dieselbe wie im Heft. Tipp auf einen Buchstaben: Du hörst ihn und siehst darunter, wo er entsteht und wo die Zunge drückt.</p>' +
-      (head ? '<button class="pg head"><img alt="Kopf im Schnitt mit den Austrittsorten" width="' + head.w + '" height="' + head.h + '" src="' + src(head.img) + '"><span>Bild antippen zum Vergrößern</span></button>' : '') +
+      '<p>Jeder Buchstabe hat seinen festen Austrittsort. Es gibt fünf Bereiche. Die Farbe ist dieselbe wie im Heft. Tipp auf einen Buchstaben: Du hörst ihn und siehst, wo er entsteht.</p>' +
+      (head ? '<button class="pg head"><img alt="Kopf im Schnitt mit den Austrittsorten" width="' + head.w + '" height="' + head.h + '" src="' + src(head.img) + '"></button>' : '') +
       '<div class="regions">' + regions + '</div></section>' +
       '<section id="alphabet"><h2>Das Alphabet · antippen und anhören</h2>' +
       '<p class="hint">Der farbige Strich oben zeigt den Bereich. Fett sind die dicken Buchstaben (خ ص ض غ ط ق ظ).</p>' +
       '<div class="letters">' + grid + '</div>' +
       '<div class="ldetail" id="ldetail" hidden></div>' +
-      '<p class="hint">Aufnahmen der Buchstaben: IslamCan.com. Maßgeblich ist, wie dein Lehrer es vorspricht.</p></section>';
+      '<p class="hint">Aufnahmen der Buchstaben: IslamCan.com. Alle Koran-Aufnahmen: al-Ḥuṣarī.</p></section>';
   }
   function showLetter(L, ch, el) {
     var l = letterInfo(ch), det = document.getElementById('ldetail');
     if (!l) return;
-    var a = D.areas[l[3]], tiles = tilesFor(L, ch);
+    var a = D.areas[l[3]];
     det.hidden = false;
     det.style.setProperty('--c', a.color);
     det.innerHTML = '<div class="lt"><span class="ar big">' + ch + '</span><div><b>' + esc(l[1]) + '</b><span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>' + txt(l[2]) + '</p></div></div>' +
-      (tiles.length ? '<div class="ltiles">' + tiles.map(function (t) { return '<button class="pg tile"><img alt="" width="' + t.w + '" height="' + t.h + '" src="' + src(t.img) + '"></button>'; }).join('') + '</div>' : '');
-    bindZoom(det);
+      '';
     var f = LETTER_MP3[ch];
     if (f) play([LETTER + f + '.mp3'], l[1], 'Aufnahme: IslamCan.com', el);
     if (el && el.classList.contains('letter')) det.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -364,48 +361,76 @@
     'img/x19-005.webp': 'Al-Muṭaffifīn 83:3', 'img/x24-003.webp': 'Al-Inschiqāq 84:14–84:15',
     'img/x10-010.webp': 'تَمْرِينٌ', 'img/x10-016.webp': 'تَمْرِينٌ', 'img/x19-012.webp': 'تَمْرِينٌ', 'img/x20-012.webp': 'تَمْرِينٌ', 'img/x20-001.webp': 'اَلْمِيمُ السَّاكِنَةُ' };
   /* ---------- Das Heft, Abschnitt für Abschnitt ---------- */
+  function shortTitle(t, L, mk) {
+    var seg = t.split(' · ');
+    if (mk) return 'Selbst markieren';
+    if (/Finde/.test(t)) return 'Finde die Regel im Vers';
+    if (seg[0] === 'Zusatzübung') return seg[1] || 'Zusatzübung';
+    if (/^Tamrīn/.test(seg[0])) return seg.slice(0, 2).join(' · ');
+    if (seg[0] === 'Aufgabe') return seg[1] || 'Aufgabe';
+    var o = t;
+    L.title.split(' · ').forEach(function (x) { if (x.length > 3) o = o.split(x).join(''); });
+    o = o.replace(/(\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+    return o || 'Beispiele anhören';
+  }
+  /* Aus dem Heft kommt nur, was man antippen und anhören oder selbst üben kann. Reine Heftbilder bleiben im Heft,
+     doppelte Karten erscheinen nur einmal, Wiederholungsseiten entfallen. Alte Sprungmarken (QR-Codes) bleiben erhalten. */
+  var LOOSE = [], DROPPED = 0;
   function sectionsHtml(L) {
+    LOOSE = []; DROPPED = 0;
     if (!L.sections || !L.sections.length) return '';
-    var seenPage = {};
-    var toc = '<details class="toc" id="inhalt"><summary>Inhalt · ' + L.sections.length + ' Abschnitte</summary><ol>' +
-      L.sections.map(function (s, i) { var id = s.anchor || 'abschnitt-' + (i + 1); return '<li><a href="#' + id + '" data-go="' + id + '"><span>' + esc(s.title) + '</span><small>S. ' + s.page + '</small></a></li>'; }).join('') + '</ol></details>';
-    return '<section id="heft"><h2>Aus dem Heft · alle Erklärungen und Aufgaben</h2><p class="hint">Alles in derselben Reihenfolge wie im Heft. Bilder antippen zum Vergrößern. Karten mit ▶ kannst du anhören.</p>' + toc +
-      L.sections.map(function (s, i) {
-        var id = s.anchor || 'abschnitt-' + (i + 1), auf = s.kind === 'aufgabe', MK = auf ? mkFor(L, s.page) : null, mkImgs = [];
-        return '<article class="hs ' + (auf ? 'auf' : 'erk') + '" id="' + id + '"><header><span class="tag">' + (auf ? 'Aufgabe' : 'Erklärung') + '</span><small>Heft S. ' + s.page + '</small></header><h3>' + esc(s.title) + '</h3>' + secTools(s, i) +
-          (MK ? mkHtml(MK, L, s) : '') +
-          s.parts.map(function (p, pi) {
-            if (MK && p.img && !p.plain) { mkImgs.push(p); return ''; }
-            var pid = '';
-            if (p._in) return '';
-            if (!seenPage[p.page]) { seenPage[p.page] = 1; pid = ' id="s-' + p.page + '"'; }
-            if (p.img && ('mushaf' in p)) {
-              var head = '';
-              if (p.mushaf) {
-                var nm = SURAH_AR[p.mushaf] || ('سُورَةُ ' + p.sname);
-                head = '<div class="mh"><span class="quran">' + esc(nm) + '</span><span class="mref">' + esc(sname(p.mushaf)) + ' · ' + (p.ganz ? 'Sure ' + p.mushaf : p.mushaf + ':' + p.von + (p.bis > p.von ? '–' + p.bis : '')) + '</span>' +
-                  '<button class="surah-play" data-m="' + p.img + '"><span class="play" aria-hidden="true">▶</span> ' + (p.ganz ? 'ganze Sure anhören' : 'Abschnitt anhören') + '</button></div>';
-              }
-              var hot = (p.marks || []).map(function (m, k) {
-                return '<button class="vmark" data-m="' + p.img + '" data-v="' + (p.von + k) + '" style="left:' + (m[0] * 100) + '%;top:' + (m[1] * 100) + '%;width:' + (m[2] * 360) + '%" aria-label="Vers ' + (p.von + k) + ' anhören"></button>';
-              }).join('');
-              return '<div class="mushafw"' + pid + '>' + head + '<div class="mimg"><img alt="Sure" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '">' + hot + '</div>' +
-                (p.marks ? '<p class="mtip">Tipp auf ein Verszeichen, dann hörst du genau diesen Vers.</p>' : '') + '</div>';
-            }
-            if (p.img && p.plain) return '<div class="ptext' + (p.box && /^[A-ZÄÖÜ]{4,}/.test(p.plain[0]) ? ' pbox' : '') + '"' + pid + '>' + p.plain.filter(function (x) { return x.replace(/\s/g, '') !== s.title.replace(/\s/g, ''); }).map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') + '</div>';
-            if (p.img && SUBHEAD[p.img]) return '<p class="subh"' + pid + '>' + txt(SUBHEAD[p.img]) + '</p>';
-            // Bildausschnitte in der Größe wie im Heft (1100 Pixel = volle Textbreite), nie hochskaliert
-            if (p.img) return '<button class="pg"' + pid + (p.w < 1100 ? ' style="width:' + (100 * p.w / 1100).toFixed(1) + '%"' : '') + '><img alt="Heft Seite ' + p.page + '" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '"></button>';
-            if (p.tiles) {
-              var nx = s.parts[pi + 1], extra = '';
-              if (nx && nx.img && nx.plain && nx.box) { nx._in = 1; extra = '<div class="ptext pbox tbox">' + nx.plain.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') + '</div>'; }
-              return '<div class="tiles"' + pid + '>' + p.tiles.map(function (t) { return '<button class="pg tile"><img alt="' + esc(t.letters) + '" width="' + t.w + '" height="' + t.h + '" src="' + src(t.img) + '"></button>'; }).join('') + extra + '</div>';
-            }
-            var list = p.kind === 'u' ? L.practice : L.examples;
-            return '<div' + pid + ' class="' + (p.kind === 'u' ? 'rows' : 'cards') + '">' + p.cards.map(function (ci) { return cardHtml(list[ci], ci, p.kind); }).join('') + '</div>';
-          }).join('') + (mkImgs.length ? '<details class="mk-orig"><summary>Heftseite zum Vergleich</summary>' + mkImgs.map(function (p) { return '<button class="pg"><img alt="Heft Seite ' + p.page + '" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '"></button>'; }).join('') + '</details>' : '') +
-          (/Wiederholung/.test(s.title) && /Regeln/.test(s.title) ? recapBlock(L) : '') + '</article>';
-      }).join('') + '</section>';
+    var seenCard = {}, pending = [], out = [];
+    function cardKey(e) { return e.aud ? e.aud.k + '|' + (e.aud.x || e.aud.t) : 'i' + e.img; }
+    L.sections.forEach(function (s, i) {
+      var id = s.anchor || 'abschnitt-' + (i + 1), auf = s.kind === 'aufgabe', MK = auf ? mkFor(L, s.page) : null;
+      var pages = {}; pages[s.page] = 1; s.parts.forEach(function (p) { if (p.page) pages[p.page] = 1; });
+      var marks = [id].concat(Object.keys(pages).map(function (pg) { return 's-' + pg; }));
+      if (/Wiederholung/.test(s.title)) { pending = pending.concat(marks); return; }
+      var body = [], live = !!MK;
+      s.parts.forEach(function (p, pi) {
+        if (p._in) return;
+        if (p.img && ('mushaf' in p)) {
+          live = true;
+          var head = '';
+          if (p.mushaf) {
+            var nm = SURAH_AR[p.mushaf] || ('سُورَةُ ' + p.sname);
+            head = '<div class="mh"><span class="quran">' + esc(nm) + '</span><span class="mref">' + esc(sname(p.mushaf)) + ' · ' + (p.ganz ? 'Sure ' + p.mushaf : p.mushaf + ':' + p.von + (p.bis > p.von ? '–' + p.bis : '')) + '</span>' +
+              '<button class="surah-play" data-m="' + p.img + '"><span class="play" aria-hidden="true">▶</span> ' + (p.ganz ? 'ganze Sure anhören' : 'Abschnitt anhören') + '</button></div>';
+          }
+          var hot = (p.marks || []).map(function (m, k) {
+            return '<button class="vmark" data-m="' + p.img + '" data-v="' + (p.von + k) + '" style="left:' + (m[0] * 100) + '%;top:' + (m[1] * 100) + '%;width:' + (m[2] * 360) + '%" aria-label="Vers ' + (p.von + k) + ' anhören"></button>';
+          }).join('');
+          if (MK) { if (head) body.push('<div class="mushafw mkplay">' + head + '</div>'); return; }
+          body.push('<div class="mushafw">' + head + '<div class="mimg"><img alt="Sure" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '">' + hot + '</div>' +
+            (p.marks ? '<p class="mtip">Tipp auf ein Verszeichen, dann hörst du genau diesen Vers.</p>' : '') + '</div>');
+          return;
+        }
+        if (p.img && p.plain) {
+          if (p.box) return;
+          var tx = p.plain.filter(function (x) { return x.replace(/\s/g, '') !== s.title.replace(/\s/g, ''); });
+          if (tx.length) body.push('<div class="ptext">' + tx.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') + '</div>');
+          return;
+        }
+        if (p.img && SUBHEAD[p.img]) { body.push({ sub: '<p class="subh">' + txt(SUBHEAD[p.img]) + '</p>' }); return; }
+        if (p.img || p.tiles) { DROPPED++; return; }
+        var list = p.kind === 'u' ? L.practice : L.examples;
+        var cs = p.cards.filter(function (ci) { var k = cardKey(list[ci]); if (seenCard[k]) return false; seenCard[k] = 1; return true; });
+        if (!cs.length) return;
+        live = true;
+        body.push('<div class="' + (p.kind === 'u' ? 'rows' : 'cards') + '">' + cs.map(function (ci) { return cardHtml(list[ci], ci, p.kind); }).join('') + '</div>');
+      });
+      if (!live) { pending = pending.concat(marks); return; }
+      // Zwischenüberschrift nur, wenn danach wirklich Karten kommen
+      var html = body.map(function (b, k) { if (typeof b === 'string') return b; var nx = body[k + 1]; return nx && typeof nx === 'string' && /class="(rows|cards)"/.test(nx) ? b.sub : ''; }).join('');
+      if (!out.length) { LOOSE = pending; pending = []; }
+      var anchors = pending.concat(marks.slice(1)).map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
+      pending = [];
+      out.push('<article class="hs ' + (auf ? 'auf' : 'erk') + '" id="' + id + '">' + anchors + '<header><span class="tag">' + (auf ? 'Üben' : 'Anhören') + '</span><small>Heft S. ' + s.page + '</small></header><h3>' + esc(shortTitle(s.title, L, MK)) + '</h3>' +
+        (MK ? mkHtml(MK, L, s) : '') + html + '</article>');
+    });
+    LOOSE = LOOSE.concat(pending);
+    if (!out.length) return '';
+    return '<section id="heft">' + out.join('') + '</section>';
   }
 
   /* ---------- Erklärung zum Abschnitt: anhören oder lesen ---------- */
@@ -467,7 +492,7 @@
     });
   }
 
-  function bindZoom(root) {
+  function bindZoom(root) { return;
     [].forEach.call(root.querySelectorAll('.pg'), function (b) {
       b.onclick = function () {
         var im = b.querySelector('img'), z = 2;
@@ -613,13 +638,14 @@
   function makeSteps(L, next) {
     var groups = [], first = document.createElement('div');
     first.id = 'start';
-    var lead = [].filter.call(app.children, function (c) { return c.classList.contains('stale') || c.classList.contains('lhead') || c.id === 'erklaerung' || c.id === 'anwenden'; });
-    app.insertBefore(first, lead[0]); lead.forEach(function (c) { first.appendChild(c); });
-    groups.push({ el: first, label: 'Erklärung' });
     var names = { buchstaben: 'Woher die Buchstaben kommen', alphabet: 'Das Alphabet', hoeren: 'Hören', suren: 'Die Suren anhören' };
+    var lead = [];
+    [].some.call(app.children, function (c) { if (names[c.id] || c.id === 'heft' || c.classList.contains('done') || c.tagName === 'FOOTER') return true; lead.push(c); });
+    app.insertBefore(first, lead[0]); lead.forEach(function (c) { first.appendChild(c); });
+    groups.push({ el: first, label: 'Verstehen' });
     [].forEach.call(app.children, function (c) { if (names[c.id]) groups.push({ el: c, label: names[c.id] }); });
     [].forEach.call(app.querySelectorAll('#heft > article.hs'), function (a) {
-      var h3 = a.querySelector('h3'); groups.push({ el: a, label: (a.classList.contains('auf') ? 'Aufgabe: ' : '') + (h3 ? h3.textContent : 'Abschnitt') });
+      var h3 = a.querySelector('h3'); groups.push({ el: a, label: h3 ? h3.textContent : 'Abschnitt' });
     });
     var end = document.createElement('div'); end.id = 'fertig';
     end.innerHTML = '<h2>Geschafft</h2><p>Du bist am Ende dieser Lektion. Wenn du alles sicher kannst, hak sie ab.</p>';
@@ -693,27 +719,25 @@
       h += '<div class="stale"><b>Die Bilder dieser Seite fehlen oder sind veraltet.</b> Beim Hochladen auf GitHub muss auch der Ordner „l“ mit hochgeladen werden. Danach die Seite neu laden.</div>';
     }
     h += '<div class="lhead"><span class="ar">' + L.ar + '</span><h1>' + esc(L.title) + '</h1>' +
-      '<div class="meta">' + label + ' · Heft S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + '</div>' + chips(L.rules) + '</div>';
-    h += '<nav class="jump" id="jump"></nav>';
+      '<div class="meta">' + label + ' · Heft S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + '</div></div>';
     h += '<section id="erklaerung"><h2>Kurz erklärt</h2>' + (TTS.ok ? '<button class="say" id="say-intro">🔊 Erklärung vorlesen</button>' : '') + L.intro.map(function (p) { return '<p>' + txt(p) + '</p>'; }).join('');
     if (L.when || L.how) h += '<dl class="kv">' + (L.when ? '<dt>Wann?</dt><dd>' + txt(L.when) + '</dd>' : '') + (L.how ? '<dt>Wie?</dt><dd>' + txt(L.how) + '</dd>' : '') + '</dl>';
     h += '</section>';
+    if (L.steps && !(L.when && L.how)) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol></section>';
+    if (L.mistake) h += '<div class="warn"><b>Typischer Fehler</b>' + txt(L.mistake) + '</div>';
+    var heft = sectionsHtml(L);
+    if (DROPPED) h += '<p class="hint heftnote">Die Lese- und Silbenübungen ohne Ton machst du im Heft (S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + ').</p>';
+    h += LOOSE.map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
     if (L.special === 'letters') h += lettersBlock(L);
     h += versesBlock(L);
-    if (L.steps) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol>' +
-      (L.mistake ? '<div class="warn"><b>Typischer Fehler</b>' + txt(L.mistake) + '</div>' : '') + '</section>';
     if (L.special === 'surahs') h += surahBlock();
-    h += sectionsHtml(L);
+    h += heft;
     var done = !!getDone()[L.id];
     h += '<label class="done"><input type="checkbox" id="done"' + (done ? ' checked' : '') + '> Kann ich sicher, Lektion abhaken</label>';
-    h += '<footer>Begleit-App zum Heft „Elif Ba Ikra“ · Rezitation: Maḥmūd Khalīl al-Ḥuṣarī (everyayah.com, quranicaudio.com) · einzelne Wörter: quran.com · Buchstaben: IslamCan.com</footer>';
+    h += '<footer>Begleit-App zum Heft „Elif Ba Ikra“ · Rezitation: Maḥmūd Khalīl al-Ḥuṣarī (everyayah.com, quranicaudio.com, Wortzeiten quran.com) · Buchstaben: IslamCan.com</footer>';
     app.innerHTML = h;
     app.style.setProperty('--rc', rc);
     document.title = label + ' · ' + L.title + ' · Elif Ba Ikra';
-    var names = { erklaerung: 'Kurz erklärt', buchstaben: 'Makhārij', alphabet: 'Alphabet', hoeren: 'Hören', anwenden: 'Anwenden', suren: 'Suren', heft: 'Aus dem Heft' };
-    var jump = document.getElementById('jump');
-    jump.innerHTML = Object.keys(names).filter(function (k) { return document.getElementById(k); })
-      .map(function (k) { return '<a href="#' + k + '" data-go="' + k + '">' + names[k] + '</a>'; }).join('');
     app.addEventListener('click', function (ev) {
       var a = ev.target.closest('a[data-go]'); if (!a) return; ev.preventDefault(); scrollToId(a.dataset.go);
     });
@@ -1356,29 +1380,36 @@
   }
   window.addEventListener('hashchange', function () { if (view !== 'koran') exercise(); });
 
-  /* ---------- Übersicht ---------- */
+  /* ---------- Übersicht: sechs Stufen zum Aufklappen, die aktuelle ist offen ---------- */
+  var STAGES = [
+    { t: 'Erste Schritte', d: 'Was Tajwīd ist und alle Buchstaben', from: 0, to: 1 },
+    { t: 'Lesen lernen', d: 'Rā’, Dehnung, Sukūn, Shadda', from: 2, to: 9 },
+    { t: 'Dehnung und Nūn-Regeln', d: 'Madd, Tanwīn, Idghām, Iqlāb, Ikhfā’', from: 10, to: 17 },
+    { t: 'Weitere Regeln', d: 'Qalqala, Mīm sākina, Verschmelzen', from: 18, to: 25 },
+    { t: 'Besondere Zeichen', d: 'Kurze Sonderfälle im Muṣḥaf', from: 26, to: 31 },
+    { t: 'Wissen und Praxis', d: 'Anhalten, einzelne Buchstaben, zehn Suren', from: 32, to: 36 }
+  ];
   function overview() {
     var done = getDone(), n = D.lessons.filter(function (l) { return done[l.id]; }).length;
-    var parts = { 0: 'Einleitung', 1: 'Teil I · Die Buchstaben', 2: 'Teil II · Lesezeichen und Tajwīd-Regeln', 32: 'Teil III · Wissen über den Qur’ān', 36: 'Teil IV · Praxis' };
-    var last = lastPos(), go = last ? last.L : D.lessons[0];
+    var last = lastPos(), nextL = D.lessons.filter(function (l) { return !done[l.id]; })[0] || null;
+    var go = last && !done[last.L.id] ? last.L : (nextL || D.lessons[0]);
     var h = '<div class="hero"><span class="ar">اِقْرَأْ</span><h1>Elif Ba Ikra</h1>' +
-      '<p>Zu jeder Lektion im Heft: lesen, antippen, anhören. Schritt für Schritt.</p>' +
-      '<a class="resume" href="l/' + go.id + '/"><b>' + (last ? 'Weiter lernen' : 'Jetzt anfangen') + '</b><small>' + (go.id ? 'Lektion ' + go.id : 'Einleitung') + ' · ' + esc(go.title) + (last ? ' · Schritt ' + (last.s + 1) + ' von ' + last.n : '') + '</small></a>' +
-      '<div class="progress"><i style="width:' + Math.round(100 * n / D.lessons.length) + '%"></i></div><small>' + n + ' von ' + D.lessons.length + ' Lektionen abgehakt</small></div><ul class="list">';
-    var ex = {}; (D.extra || []).forEach(function (e) { var k = e.after === null ? 'start' : e.after; (ex[k] = ex[k] || []).push(e); });
-    function exLi(e) {
-      var lid = e.after === 36 ? 36 : 0;
-      return '<li><a href="l/' + lid + '/#s-' + e.pages[0] + '"><span class="num">S</span><span class="t">' + esc(e.title) + '<small>Heft S. ' + e.pages[0] + (e.pages[1] !== e.pages[0] ? '–' + e.pages[1] : '') + '</small></span></a></li>';
-    }
-    (ex.start || []).forEach(function (e) { h += exLi(e); });
-    D.lessons.forEach(function (L) {
-      if (parts[L.id]) h += '</ul><p class="part">' + parts[L.id] + '</p><ul class="list">';
-      var c = (L.rules && L.rules.length && D.rules[L.rules[0]]) ? D.rules[L.rules[0]].color : '#111';
-      h += '<li class="' + (done[L.id] ? 'ok' : '') + '"><a href="l/' + L.id + '/"><span class="num" style="--c:' + c + '">' + (L.id || 'E') + '</span><span class="t">' + esc(L.title) +
-        '<small>Heft S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + '</small></span><span class="ar">' + L.ar + '</span></a></li>';
-      (ex[L.id] || []).forEach(function (e) { h += exLi(e); });
+      '<a class="resume" href="l/' + go.id + '/"><b>' + (last ? 'Weiter lernen' : 'Jetzt anfangen') + '</b><small>' + (go.id ? 'Lektion ' + go.id + ' · ' : '') + esc(go.title) + '</small></a>' +
+      '<div class="progress"><i style="width:' + Math.round(100 * n / D.lessons.length) + '%"></i></div><small>' + n + ' von ' + D.lessons.length + ' Lektionen geschafft</small></div>';
+    STAGES.forEach(function (st, si) {
+      var ls = D.lessons.filter(function (L) { return L.id >= st.from && L.id <= st.to; });
+      var k = ls.filter(function (L) { return done[L.id]; }).length, open = ls.indexOf(go) > -1, all = k === ls.length;
+      h += '<details class="stage' + (all ? ' full' : '') + '"' + (open ? ' open' : '') + '><summary><span class="sn">' + (all ? '✓' : si + 1) + '</span><span class="st"><b>' + esc(st.t) + '</b><small>' + esc(st.d) + '</small></span>' +
+        '<span class="sc">' + k + '/' + ls.length + '</span></summary><ul class="list">';
+      ls.forEach(function (L) {
+        var c = (L.rules && L.rules.length && D.rules[L.rules[0]]) ? D.rules[L.rules[0]].color : '#111';
+        var seg = L.title.split(' · '), main = seg.length > 1 ? seg.slice(1).join(' · ') : seg[0], sub = seg.length > 1 ? seg[0] + ' · ' : '';
+        h += '<li class="' + (done[L.id] ? 'ok' : '') + (L === go ? ' now' : '') + '"><a href="l/' + L.id + '/"><span class="num" style="--c:' + c + '">' + (done[L.id] ? '✓' : (L.id || 'E')) + '</span><span class="t">' + esc(main) +
+          '<small>' + esc(sub) + 'S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + (L === go ? ' · <b>Als Nächstes</b>' : '') + '</small></span><span class="ar">' + L.ar + '</span></a></li>';
+      });
+      h += '</ul></details>';
     });
-    app.innerHTML = h + '</ul><footer>Dein Fortschritt wird nur auf diesem Gerät gespeichert.</footer>';
+    app.innerHTML = h + '<footer>Dein Fortschritt wird nur auf diesem Gerät gespeichert.</footer>';
   }
 
   var id = document.body.dataset.lesson, view = document.body.dataset.view || '';
