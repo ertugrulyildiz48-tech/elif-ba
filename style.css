@@ -592,3 +592,27 @@ button.klg-i[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0
 .iflow.bad .fl { text-decoration: line-through; text-decoration-color: #b83633; text-decoration-thickness: 2px; opacity: .8; }
 .iflow.bad > b { color: #b83633; }
 .iflow.bad .fb { text-decoration: line-through; text-decoration-color: #b83633; text-decoration-thickness: 2px; }
+/* Makhārij: Kopfbild antippbar */
+.mstick { position: sticky; top: 57px; z-index: 3; background: var(--bg); padding-bottom: 8px; }
+.mhead { border: 1.5px solid var(--line); border-radius: var(--r); overflow: hidden; background: #fff; }
+.mhead svg { display: block; width: 100%; height: auto; max-height: 40vh; }
+.mk-s { cursor: pointer; }
+.mk-s .mlab, .mk-s .mhit { fill: transparent; }
+.mk-s .mring { fill: none; stroke: transparent; stroke-width: 5; }
+.mk-s .mglow { fill: var(--c); opacity: 0; }
+.mk-s path.mglow { fill: none; stroke: var(--c); stroke-width: 26; stroke-linecap: round; }
+.mk-s.on .mglow { animation: mglow 1.1s ease-in-out infinite alternate; }
+.mk-s.on .mring { stroke: var(--c); }
+.mk-s.on .mlab { fill: color-mix(in srgb, var(--c) 18%, transparent); stroke: var(--c); stroke-width: 3; }
+@keyframes mglow { from { opacity: .15; } to { opacity: .6; } }
+.mlegs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; justify-content: safe center; margin: 6px 0; scrollbar-width: none; }
+.mleg { flex: none; display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 9px; background: var(--bg); font: 600 13px/1.2 system-ui, sans-serif; cursor: pointer; }
+.mleg i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+#buchstaben .ldetail { display: flex; gap: 14px; align-items: center; padding: 10px 14px; margin: 0; }
+#buchstaben .ldetail[hidden] { display: none; }
+#buchstaben .ldetail .big { font-size: 44px; line-height: 1.2; }
+#buchstaben .ldetail p { margin: 2px 0 0; font-size: 15px; }
+.mlist { display: flex; gap: 6px; direction: rtl; flex: none; }
+.mlist .rlet { font-size: 30px; width: 48px; height: 52px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; }
+.letter.sel { box-shadow: 0 0 0 3px var(--c); }
+.stepmode #buchstaben { padding-top: 6px; }

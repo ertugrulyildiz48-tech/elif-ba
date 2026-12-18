@@ -151,53 +151,92 @@
   }
   function lettersBlock(L) {
     var head = headImage(L);
-    var regions = REGION_ORDER.map(function (k) {
-      var a = D.areas[k];
-      return '<div class="region" style="--c:' + a.color + '"><div class="rh"><b>' + esc(a.name) + '</b><span class="ar">' + a.ar + '</span></div>' +
-        '<div class="rl">' + REGION_LETTERS[k].split(' ').map(function (ch) { return '<button class="rlet" data-ch="' + ch + '">' + ch + '</button>'; }).join('') + '</div>' +
-        '<p>' + txt(a.text) + '</p></div>';
-    }).join('');
     var heavy = D.heavy.split(' ');
-    var grid = D.letters.map(function (l, i) {
+    var grid = D.letters.map(function (l) {
       return '<button class="letter' + (heavy.indexOf(l[0]) > -1 ? ' heavy' : '') + '" data-ch="' + l[0] + '" style="--c:' + D.areas[l[3]].color + '">' +
         '<span class="ar">' + l[0] + '</span><span class="nm">' + esc(l[1]) + '</span></button>';
     }).join('');
-    return '<section id="buchstaben"><h2>Woher kommen die Buchstaben? · Makhārij</h2>' +
-      '<p>Jeder Buchstabe hat seinen festen Austrittsort. Es gibt fünf Bereiche. Die Farbe ist dieselbe wie im Heft. Tipp auf einen Buchstaben: Du hörst ihn und siehst, wo er entsteht.</p>' +
-      (head ? '<button class="pg head"><img alt="Kopf im Schnitt mit den Austrittsorten" width="' + head.w + '" height="' + head.h + '" src="' + src(head.img) + '"></button>' : '') +
-      '<div class="regions">' + regions + '</div></section>' +
-      '<section id="alphabet"><h2>Das Alphabet · antippen und anhören</h2>' +
-      '<p class="hint">Der farbige Strich oben zeigt den Bereich. Fett sind die dicken Buchstaben (خ ص ض غ ط ق ظ).</p>' +
+    var legend = REGION_ORDER.map(function (k) { var a = D.areas[k]; return '<button class="mleg" data-area="' + k + '" style="--c:' + a.color + '"><i></i>' + esc(a.name.replace('Mund- und Rachenraum', 'Hohlraum')) + '</button>'; }).join('');
+    return '<section id="buchstaben"><h2>Woher kommen die Buchstaben?</h2>' +
+      '<p class="hint">Tipp auf einen Buchstaben oder auf eine Stelle im Bild. Die Stelle leuchtet auf, und du hörst den Buchstaben.</p>' +
+      '<div class="mstick">' + (head ? makHead(head) : '') + '<div class="mlegs">' + legend + '</div><div class="ldetail" id="ldetail" hidden></div></div>' +
       '<div class="letters">' + grid + '</div>' +
-      '<div class="ldetail" id="ldetail" hidden></div>' +
-      '<p class="hint">Aufnahmen der Buchstaben: IslamCan.com. Alle Koran-Aufnahmen: al-Ḥuṣarī.</p></section>';
+      '<p class="hint">Fett: die dicken Buchstaben (خ ص ض غ ط ق ظ). Aufnahmen der Buchstaben: IslamCan.com.</p></section>';
+  }
+  /* Austrittsorte im Heftbild (Koordinaten im Originalbild 1100×1273): Punkt, Beschriftungsfeld, Buchstaben */
+  var MAK = {
+    nase: { p: [517, 607], r: [895, 465, 205, 55], ch: 'ن م', a: 'nase' },
+    d: { p: [456, 702], r: [895, 540, 205, 45], ch: 'ض', a: 'zunge' },
+    jsy: { p: [499, 699], r: [895, 605, 205, 50], ch: 'ج ش ي', a: 'zunge' },
+    k: { p: [570, 699], r: [895, 675, 205, 45], ch: 'ك', a: 'zunge' },
+    q: { p: [620, 716], r: [895, 740, 205, 50], ch: 'ق', a: 'zunge' },
+    gh: { p: [698, 743], r: [895, 815, 205, 40], ch: 'غ خ', a: 'kehle' },
+    ah: { p: [713, 861], r: [895, 880, 205, 45], ch: 'ع ح', a: 'kehle' },
+    hz: { p: [662, 1015], r: [895, 1010, 205, 45], ch: 'ء ه', a: 'kehle' },
+    mad: { p: [598, 733], r: [895, 1075, 205, 50], ch: 'ا و ي', a: 'hohlraum', path: 'M385 737 Q490 722 590 730 T680 770 Q695 840 690 915 T675 985' },
+    l: { p: [415, 694], r: [0, 475, 300, 65], ch: 'ل', a: 'zunge' },
+    r: { p: [399, 694], r: [0, 550, 300, 50], ch: 'ر', a: 'zunge' },
+    n: { p: [384, 694], r: [0, 615, 300, 50], ch: 'ن', a: 'zunge' },
+    td: { p: [369, 698], r: [0, 680, 300, 45], ch: 'ت ط د', a: 'zunge' },
+    tz: { p: [357, 744], r: [0, 740, 300, 55], ch: 'ث ذ ظ', a: 'zunge' },
+    zs: { p: [368, 759], r: [0, 810, 300, 50], ch: 'ز س ص', a: 'zunge' },
+    f: { p: [342, 749], r: [0, 875, 300, 50], ch: 'ف', a: 'lippen' },
+    bmw: { p: [319, 753], r: [0, 940, 300, 50], ch: 'ب م و', a: 'lippen' }
+  };
+  function makKey(ch) { var o = null; for (var k in MAK) if (k !== 'nase' && k !== 'mad' && MAK[k].ch.split(' ').indexOf(ch) > -1) o = o || k; return o || (ch === 'ا' ? 'mad' : null); }
+  function makHead(head) {
+    var g = Object.keys(MAK).map(function (k) {
+      var m = MAK[k], c = D.areas[m.a].color;
+      return '<g class="mk-s" data-mk="' + k + '" style="--c:' + c + '">' + (m.path ? '<path class="mglow" d="' + m.path + '"/>' : '') +
+        '<circle class="mglow" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="30"/><circle class="mring" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="15"/>' +
+        '<rect class="mlab" x="' + m.r[0] + '" y="' + m.r[1] + '" width="' + m.r[2] + '" height="' + m.r[3] + '" rx="10"/>' +
+        '<circle class="mhit" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="22"/></g>';
+    }).join('');
+    return '<div class="mhead"><svg viewBox="0 395 1100 830" role="img" aria-label="Kopf im Schnitt mit den Austrittsorten"><image href="' + src(head.img) + '" x="0" y="0" width="1100" height="1273"/>' + g + '</svg></div>';
+  }
+  function makGlow(keys) {
+    app.querySelectorAll('.mk-s').forEach(function (g) { g.classList.toggle('on', keys.indexOf(g.dataset.mk) > -1); });
   }
   function showLetter(L, ch, el) {
     var l = letterInfo(ch), det = document.getElementById('ldetail');
     if (!l) return;
-    var a = D.areas[l[3]];
+    var a = D.areas[l[3]], k = makKey(ch);
+    makGlow(k ? [k] : []);
     det.hidden = false;
     det.style.setProperty('--c', a.color);
-    det.innerHTML = '<div class="lt"><span class="ar big">' + ch + '</span><div><b>' + esc(l[1]) + '</b><span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>' + txt(l[2]) + '</p></div></div>' +
-      '';
+    det.innerHTML = '<span class="ar big">' + ch + '</span><div><b>' + esc(l[1]) + '</b> <span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>' + txt(l[2]) + '</p></div>';
     var f = LETTER_MP3[ch];
     if (f) play([LETTER + f + '.mp3'], l[1], 'Aufnahme: IslamCan.com', el);
-    if (el && el.classList.contains('letter')) det.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function bindLetters(L) {
-    app.querySelectorAll('[data-ch]').forEach(function (el) {
-      el.onclick = function () {
-        app.querySelectorAll('.letter.sel, .rlet.sel').forEach(function (x) { x.classList.remove('sel'); });
-        el.classList.add('sel');
-        var g = app.querySelector('.letter[data-ch="' + el.dataset.ch + '"]'); if (g) g.classList.add('sel');
-        showLetter(L, el.dataset.ch, el);
+    function sel(ch) { app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', x.dataset.ch === ch); }); }
+    app.querySelectorAll('.letter[data-ch]').forEach(function (el) {
+      el.onclick = function () { sel(el.dataset.ch); showLetter(L, el.dataset.ch, el); };
+    });
+    app.querySelectorAll('.mk-s').forEach(function (g) {
+      g.addEventListener('click', function () {
+        var m = MAK[g.dataset.mk], chs = m.ch.split(' '), det = document.getElementById('ldetail');
+        makGlow([g.dataset.mk]);
+        app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', chs.indexOf(x.dataset.ch) > -1); });
+        var a = D.areas[m.a];
+        det.hidden = false; det.style.setProperty('--c', a.color);
+        det.innerHTML = '<div class="mlist">' + chs.map(function (c) { return '<button class="rlet" data-c="' + c + '" style="color:' + a.color + '">' + c + '</button>'; }).join('') + '</div><div><span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>Tipp auf einen Buchstaben zum Anhören.</p></div>';
+        det.querySelectorAll('.rlet').forEach(function (b) { b.onclick = function () { showLetter(L, b.dataset.c, b); sel(b.dataset.c); }; });
+        if (chs.length === 1 || g.dataset.mk === 'mad') { var c0 = g.dataset.mk === 'mad' ? 'ا' : chs[0]; var f = LETTER_MP3[c0]; if (f) play([LETTER + f + '.mp3'], letterInfo(c0)[1], 'Aufnahme: IslamCan.com', null); }
+      });
+    });
+    app.querySelectorAll('.mleg').forEach(function (b) {
+      b.onclick = function () {
+        var keys = Object.keys(MAK).filter(function (k) { return MAK[k].a === b.dataset.area; });
+        makGlow(keys); var a = D.areas[b.dataset.area], det = document.getElementById('ldetail');
+        det.hidden = false; det.style.setProperty('--c', a.color);
+        det.innerHTML = '<div><b>' + esc(a.name) + '</b> <span class="ar">' + a.ar + '</span><p>' + txt(a.text) + '</p></div>';
+        app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', D.letters.some(function (l) { return l[0] === x.dataset.ch && l[3] === b.dataset.area; })); });
       };
     });
   }
-
   var SURAH_AR = { 105: 'سُورَةُ الْفِيلِ', 106: 'سُورَةُ قُرَيْشٍ', 107: 'سُورَةُ الْمَاعُونِ', 108: 'سُورَةُ الْكَوْثَرِ', 109: 'سُورَةُ الْكَافِرُونَ',
     110: 'سُورَةُ النَّصْرِ', 111: 'سُورَةُ الْمَسَدِ', 112: 'سُورَةُ الْإِخْلَاصِ', 113: 'سُورَةُ الْفَلَقِ', 114: 'سُورَةُ النَّاسِ' };
-  /* ---------- Suren (Lektion 36) ---------- */
   function surahBlock() {
     return '<section id="suren"><h2>Die letzten zehn Suren · anhören</h2><p class="hint">Tipp auf eine Sure, dann hörst du sie ganz (al-Ḥuṣarī). Den Text findest du weiter unten bei den Heftseiten.</p><div class="surahs">' +
       D.surahs.map(function (s, i) {
@@ -386,7 +425,7 @@
       var pages = {}; pages[s.page] = 1; s.parts.forEach(function (p) { if (p.page) pages[p.page] = 1; });
       var marks = [id].concat(Object.keys(pages).map(function (pg) { return 's-' + pg; }));
       // Wiederholungen entfallen; in der Einleitung gibt es noch keine Leseübungen (man kennt die Regeln ja noch nicht)
-      if (/Wiederholung/.test(s.title) || L.id === 0) { pending = pending.concat(marks); return; }
+      if (/Wiederholung/.test(s.title) || L.id === 0 || (L.special === 'letters' && s.page === 14)) { pending = pending.concat(marks); return; }
       var body = [], live = !!MK;
       s.parts.forEach(function (p, pi) {
         if (p._in) return;
@@ -413,7 +452,9 @@
           return;
         }
         if (p.img && SUBHEAD[p.img]) { body.push({ sub: '<p class="subh">' + txt(SUBHEAD[p.img]) + '</p>' }); return; }
-        if (p.img || p.tiles) { DROPPED++; return; }
+        // Grundübungen aus dem Heft (Silben, Wörter, Formen) bleiben drin, nur ohne Zoom
+        if (p.tiles) { live = true; body.push('<div class="tiles">' + p.tiles.map(function (t) { return '<div class="pg tile"><img alt="' + esc(t.letters) + '" width="' + t.w + '" height="' + t.h + '" src="' + src(t.img) + '"></div>'; }).join('') + '</div>'); return; }
+        if (p.img) { live = true; body.push('<div class="pg"' + (p.w < 1100 ? ' style="width:' + (100 * p.w / 1100).toFixed(1) + '%"' : '') + '><img alt="Heft Seite ' + p.page + '" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '"></div>'); return; }
         var list = p.kind === 'u' ? L.practice : L.examples;
         var cs = p.cards.filter(function (ci) { var k = cardKey(list[ci]); if (seenCard[k]) return false; seenCard[k] = 1; return true; });
         if (!cs.length) return;
