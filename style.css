@@ -565,3 +565,30 @@ button.klg-i[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0
 .hs .mk-h b { display: none; }
 .mushafw.mkplay { margin-top: 12px; }
 .mk-t, .verse .vt { font-family: KDiy, "Amiri Quran", "Amiri", serif; }
+/* Einleitung */
+.intro .iar { display: block; text-align: center; font-family: KDiy, "Amiri Quran", serif; font-size: 32px; line-height: 1.6; margin-top: 8px; }
+.intro h2 { text-align: center; font-size: 24px; text-transform: none; letter-spacing: 0; margin: 0 0 12px; }
+.intro > .say { display: block; margin: 0 auto 18px; }
+.intro p { margin: 0 0 12px; }
+.intro .ih { font-size: 18px; margin: 22px 0 10px; }
+.inote { border-left: 5px solid var(--ink); padding: 8px 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 0 var(--r) var(--r) 0; }
+.ibig { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 0 0 14px; text-align: center; }
+.ibig .quran { display: block; font-family: KDiy, "Amiri Quran", serif; font-size: 30px; line-height: 2; }
+.ibig .de, .verse.iv .de { display: block; color: var(--muted); font-style: italic; font-size: 16px; }
+.verse.iv { margin: 0 0 12px; }
+.verse.iv .de { text-align: left; margin: 2px 0 4px; }
+.icase { border: 1.5px solid var(--line); border-left-width: 6px; border-radius: var(--r); padding: 10px 12px 2px; margin: 0 0 12px; }
+.icase > b { font: 700 15px/1.3 system-ui, sans-serif; display: block; }
+.icase > span { display: block; color: var(--muted); margin-bottom: 8px; }
+.icase.ok { border-left-color: #2e7d32; } .icase.no { border-left-color: #b83633; } .icase.eq { border-left-color: #888; }
+.icase .verse { border: 0; padding-right: 0; }
+.iflow { border: 1.5px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin: 0 0 10px; }
+.iflow > b { display: block; font: 600 15px/1.3 system-ui, sans-serif; margin-bottom: 8px; }
+.iflow .fl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.iflow .fb { border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 12px; font: 600 14px/1.2 system-ui, sans-serif; }
+.iflow .fp { color: #b83633; font: 700 13px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.iflow .fj { font: 700 18px/1 system-ui, sans-serif; color: var(--muted); }
+.iflow.bad { border-color: #b83633; background: color-mix(in srgb, #b83633 6%, transparent); }
+.iflow.bad .fl { text-decoration: line-through; text-decoration-color: #b83633; text-decoration-thickness: 2px; opacity: .8; }
+.iflow.bad > b { color: #b83633; }
+.iflow.bad .fb { text-decoration: line-through; text-decoration-color: #b83633; text-decoration-thickness: 2px; }

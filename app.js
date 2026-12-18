@@ -639,11 +639,11 @@
   function makeSteps(L, next) {
     var groups = [], first = document.createElement('div');
     first.id = 'start';
-    var names = { buchstaben: 'Woher die Buchstaben kommen', alphabet: 'Das Alphabet', hoeren: 'Hören', suren: 'Die Suren anhören' };
+    var names = { buchstaben: 'Woher die Buchstaben kommen', alphabet: 'Das Alphabet', hoeren: 'Hören', suren: 'Die Suren anhören', istiadha: 'Istiʿāḏa', basmala: 'Basmala', anfang: 'Eine Sure beginnen', verbinden: 'Zwei Suren verbinden' };
     var lead = [];
     [].some.call(app.children, function (c) { if (names[c.id] || c.id === 'heft' || c.classList.contains('done') || c.tagName === 'FOOTER') return true; lead.push(c); });
     app.insertBefore(first, lead[0]); lead.forEach(function (c) { first.appendChild(c); });
-    groups.push({ el: first, label: 'Verstehen' });
+    groups.push({ el: first, label: L.id === 0 ? 'Was ist Tajwīd?' : 'Verstehen' });
     [].forEach.call(app.children, function (c) { if (names[c.id]) groups.push({ el: c, label: names[c.id] }); });
     [].forEach.call(app.querySelectorAll('#heft > article.hs'), function (a) {
       var h3 = a.querySelector('h3'); groups.push({ el: a, label: h3 ? h3.textContent : 'Abschnitt' });
@@ -709,6 +709,108 @@
     return api;
   }
 
+  /* ---------- Einleitung (Lektion 0): Was ist Tajwīd · Istiʿāḏa · Basmala · Sure beginnen · Suren verbinden ----------
+     Inhalt nach Ertugruls Unterlagen (18.12.). Verse zum Anhören: al-Ḥuṣarī, ganzer Vers. */
+  var IV = {
+    '73:4': 'أَوۡ زِدۡ عَلَيۡهِ وَرَتِّلِ ٱلۡقُرۡءَانَ تَرۡتِيلًا',
+    '2:121': 'ٱلَّذِينَ ءَاتَيۡنَٰهُمُ ٱلۡكِتَٰبَ يَتۡلُونَهُۥ حَقَّ تِلَاوَتِهِۦٓ أُوْلَٰٓئِكَ يُؤۡمِنُونَ بِهِۦ',
+    '16:98': 'فَإِذَا قَرَأۡتَ ٱلۡقُرۡءَانَ فَٱسۡتَعِذۡ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ',
+    '1:1': 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+    '2:255': 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُ',
+    '2:268': 'ٱلشَّيۡطَٰنُ يَعِدُكُمُ ٱلۡفَقۡرَ وَيَأۡمُرُكُم بِٱلۡفَحۡشَآءِ',
+    '8:15': 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا لَقِيتُمُ ٱلَّذِينَ كَفَرُواْ'
+  };
+  var INTRO = [
+    { id: 'erklaerung', h: 'Was ist Tajwīd?', ar: 'اَلتَّجْوِيدُ', items: [
+      ['p', '<b>Sprachlich:</b> etwas schön und gut machen.', 'Sprachlich heißt Tajwīd: etwas schön und gut machen.'],
+      ['p', '<b>Im Islam:</b> jedem Laut sein Recht geben, also jeden Buchstaben richtig aussprechen.', 'Im Islam heißt Tajwīd: jedem Laut sein Recht geben, also jeden Buchstaben richtig aussprechen.'],
+      ['note', 'Tajwīd-Regeln sind Ausspracheregeln, keine Musikregeln.', 'Wichtig: Tajwīd-Regeln sind Ausspracheregeln, keine Musikregeln.'],
+      ['h', 'Ist das Pflicht?'],
+      ['p', 'Mit Tajwīd lesen ist Pflicht für jeden, der den Qur’ān liest (<i>Farḍ ʿAyn</i>).', 'Mit Tajwīd lesen ist Pflicht für jeden, der den Koran liest. Das nennt man Fard Ain.'],
+      ['p', 'Die Regeln genau kennen und lehren ist <i>Farḍ Kifāya</i>: Es reicht, wenn genug Muslime das tun.', 'Die Regeln genau kennen und lehren ist Fard Kifaya. Es reicht, wenn genug Muslime das tun.'],
+      ['h', 'Die Belege'],
+      ['v', '73:4', '„… und trage den Qur’ān wohlgeordnet vor.“'],
+      ['v', '2:121', '„Diejenigen, denen Wir die Schrift gegeben haben, lesen sie, wie es ihr zusteht. Sie glauben daran.“'],
+      ['p', 'Wohlgeordnet vortragen heißt: so lesen, wie der Qur’ān offenbart wurde. Und genau das ist Tajwīd.', 'Wohlgeordnet vortragen heißt: so lesen, wie der Koran offenbart wurde. Und genau das ist Tajwid.']
+    ] },
+    { id: 'istiadha', h: 'Istiʿāḏa · Zuflucht suchen', ar: 'اَلْاِسْتِعَاذَةُ', items: [
+      ['big', 'أَعُوذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', '„Ich suche Zuflucht bei Allah vor dem verfluchten Satan.“', 'Audhu billahi minasch-schaitanir-radschim. Ich suche Zuflucht bei Allah vor dem verfluchten Satan.'],
+      ['p', '<b>Wann?</b> Immer bevor du den Qur’ān liest. Einmal am Anfang reicht.', 'Wann? Immer bevor du den Koran liest. Einmal am Anfang reicht.'],
+      ['p', 'Diese Form ist die bekannteste, weil sie genau mit diesem Vers übereinstimmt:', 'Diese Form ist die bekannteste, weil sie genau mit diesem Vers übereinstimmt.'],
+      ['v', '16:98', '„Wenn du den Qur’ān vorträgst, so suche Zuflucht bei Allah vor dem verfluchten Satan.“'],
+      ['h', 'Laut oder leise?'],
+      ['p', '<b>Laut</b>, wenn du in einer Gruppe als Erster liest, oder als Lehrer, damit alle zuhören.', 'Laut, wenn du in einer Gruppe als Erster liest, oder als Lehrer, damit alle zuhören.'],
+      ['p', '<b>Leise</b> im Gebet und wenn in der Gruppe schon jemand vor dir gelesen hat.', 'Leise im Gebet, und wenn in der Gruppe schon jemand vor dir gelesen hat.']
+    ] },
+    { id: 'basmala', h: 'Basmala', ar: 'اَلْبَسْمَلَةُ', items: [
+      ['v', '1:1', '„Im Namen Allahs, des Allerbarmers, des Barmherzigen.“', 'Bismillahir-rahmanir-rahim. Im Namen Allahs, des Allerbarmers, des Barmherzigen.'],
+      ['p', '<b>Am Anfang jeder Sure</b> liest du die Basmala. Einzige Ausnahme: Sure 9, <i>at-Tauba</i>. Dort gibt es keine Basmala, nur die Istiʿāḏa.', 'Am Anfang jeder Sure liest du die Basmala. Einzige Ausnahme ist Sure neun, at-Tauba. Dort gibt es keine Basmala, nur die Istiada.'],
+      ['p', '<b>Mitten in einer Sure</b> darfst du wählen. Wenn du sie liest, schau auf den Vers, der danach kommt:', 'Mitten in einer Sure darfst du wählen. Wenn du sie liest, schau auf den Vers, der danach kommt.'],
+      ['case', 'ok', 'Gut', 'Der Vers spricht über Allah.', '2:255', 'Gut ist es, wenn der Vers über Allah spricht.'],
+      ['case', 'no', 'Lieber nicht', 'Der Vers spricht über den Satan, die Strafe oder die Ungläubigen.', '2:268', 'Lieber nicht, wenn der Vers über den Satan, die Strafe oder die Ungläubigen spricht.'],
+      ['case', 'eq', 'Egal', 'Der Vers spricht über die Gläubigen.', '8:15', 'Egal ist es, wenn der Vers über die Gläubigen spricht.'],
+      ['note', 'Im Gebet liest man die Basmala vor der Fātiḥa nach der stärkeren Meinung leise.', 'Im Gebet liest man die Basmala vor der Fatiha nach der stärkeren Meinung leise.']
+    ] },
+    { id: 'anfang', h: 'Eine Sure beginnen', items: [
+      ['p', 'Du hast <b>4 Möglichkeiten</b>. Alle sind richtig:', 'Wenn du eine Sure beginnst, hast du vier Möglichkeiten. Alle sind richtig.'],
+      ['flow', 'Alles verbinden', ['I', 'B', 'A'], [0, 0], 'Erstens: alles verbinden. Istiada, Basmala und erster Vers in einem Atem.'],
+      ['flow', 'Zweimal verbinden', ['I', 'B', 'A'], [0, 1], 'Zweitens: Istiada und Basmala verbinden, Pause, dann der erste Vers.'],
+      ['flow', 'Zweimal verbinden', ['I', 'B', 'A'], [1, 0], 'Drittens: Istiada, Pause, dann Basmala und erster Vers verbunden.'],
+      ['flow', 'Alles trennen', ['I', 'B', 'A'], [1, 1], 'Viertens: alles trennen. Istiada, Pause, Basmala, Pause, erster Vers.'],
+      ['h', 'Bei Sure at-Tauba nur 2'],
+      ['flow', 'Verbinden', ['I', 'A'], [0], 'Bei at-Tauba gibt es nur zwei Möglichkeiten: Istiada und erster Vers verbunden,'],
+      ['flow', 'Trennen', ['I', 'A'], [1], 'oder Istiada, Pause, erster Vers.']
+    ] },
+    { id: 'verbinden', h: 'Zwei Suren verbinden', items: [
+      ['p', 'Wenn du am Ende einer Sure direkt die nächste liest, sind <b>3 Wege</b> erlaubt:', 'Wenn du am Ende einer Sure direkt die nächste liest, sind drei Wege erlaubt.'],
+      ['flow', 'Alles verbinden', ['E', 'B', 'A'], [0, 0], 'Erstens: alles verbinden. Letzter Vers, Basmala und erster Vers der nächsten Sure.'],
+      ['flow', 'Zweimal verbinden', ['E', 'B', 'A'], [1, 0], 'Zweitens: letzter Vers, Pause, dann Basmala und erster Vers verbunden.'],
+      ['flow', 'Alles trennen', ['E', 'B', 'A'], [1, 1], 'Drittens: alles trennen. Letzter Vers, Pause, Basmala, Pause, erster Vers.'],
+      ['flow', 'Nicht erlaubt', ['E', 'B', 'A'], [0, 1], 'Nicht erlaubt ist: letzter Vers und Basmala verbinden und dann Pause.', 'x'],
+      ['note', 'Warum nicht? Dann klingt die Basmala, als gehöre sie zur alten Sure. Sie gehört aber zur neuen.', 'Warum nicht? Dann klingt die Basmala, als gehöre sie zur alten Sure. Sie gehört aber zur neuen.']
+    ] }
+  ];
+  var FLOWN = { I: 'Istiʿāḏa', B: 'Basmala', A: '1. Vers', E: 'Letzter Vers' };
+  function introVerse(k, de) {
+    var p = k.split(':');
+    return '<button class="verse iv" data-k="' + k + '"><span class="play" aria-hidden="true">▶</span><span class="vt quran">' + esc(IV[k]) + ' ﴿' + arnum(p[1]) + '﴾</span>' +
+      (de ? '<span class="de">' + esc(de) + '</span>' : '') + '<small>' + esc(sname(+p[0])) + ' ' + k + '</small></button>';
+  }
+  function introHtml() {
+    return INTRO.map(function (S, si) {
+      var h = '<section id="' + S.id + '" class="intro">' + (si && S.ar ? '<span class="iar">' + S.ar + '</span>' : '') + (si ? '<h2>' + esc(S.h) + '</h2>' : '') +
+        (TTS.ok ? '<button class="say" data-intro="' + si + '">🔊 Anhören</button>' : '');
+      S.items.forEach(function (it) {
+        if (it[0] === 'p') h += '<p>' + it[1] + '</p>';
+        else if (it[0] === 'h') h += '<h3 class="ih">' + esc(it[1]) + '</h3>';
+        else if (it[0] === 'note') h += '<p class="inote">' + esc(it[1]) + '</p>';
+        else if (it[0] === 'big') h += '<div class="ibig"><span class="quran">' + it[1] + '</span><span class="de">' + esc(it[2]) + '</span></div>';
+        else if (it[0] === 'v') h += introVerse(it[1], it[2]);
+        else if (it[0] === 'case') h += '<div class="icase ' + it[1] + '"><b>' + esc(it[2]) + '</b><span>' + esc(it[3]) + '</span>' + introVerse(it[4]) + '</div>';
+        else if (it[0] === 'flow') {
+          h += '<div class="iflow' + (it[6] === 'x' ? ' bad' : '') + '"><b>' + esc(it[1]) + '</b><div class="fl">' + it[2].map(function (x, k) {
+            return '<span class="fb">' + FLOWN[x] + '</span>' + (k < it[3].length ? (it[3][k] ? '<span class="fp">Pause</span>' : '<span class="fj">+</span>') : '');
+          }).join('') + '</div></div>';
+        }
+      });
+      return h + '</section>';
+    }).join('');
+  }
+  function introSay(si) {
+    var S = INTRO[si], out = [S.h + '.'];
+    S.items.forEach(function (it) {
+      var t = it[0] === 'p' || it[0] === 'note' ? it[2] : it[0] === 'h' ? it[1] + '.' : it[0] === 'big' ? it[3] : it[0] === 'v' ? (it[3] || it[2]) : it[0] === 'case' ? it[5] : it[0] === 'flow' ? it[4] : '';
+      if (t) out.push(t.replace(/[„“]/g, ''));
+    });
+    return out;
+  }
+  function bindIntro() {
+    app.querySelectorAll('.say[data-intro]').forEach(function (el) { el.onclick = function () { say(introSay(+el.dataset.intro), el); }; });
+    app.querySelectorAll('.iv').forEach(function (el) {
+      el.onclick = function () { TTS.stop(); var p = el.dataset.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + el.dataset.k, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
+    });
+  }
+
   /* ---------- Lektionsseite ---------- */
   function lessonPage(L) {
     LES = L;
@@ -721,10 +823,10 @@
     }
     h += '<div class="lhead"><span class="ar">' + L.ar + '</span><h1>' + esc(L.title) + '</h1>' +
       '<div class="meta">' + label + ' · Heft S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + '</div></div>';
-    h += '<section id="erklaerung"><h2>Kurz erklärt</h2>' + (TTS.ok ? '<button class="say" id="say-intro">🔊 Erklärung vorlesen</button>' : '') + L.intro.map(function (p) { return '<p>' + txt(p) + '</p>'; }).join('');
-    if (L.when || L.how) h += '<dl class="kv">' + (L.when ? '<dt>Wann?</dt><dd>' + txt(L.when) + '</dd>' : '') + (L.how ? '<dt>Wie?</dt><dd>' + txt(L.how) + '</dd>' : '') + '</dl>';
-    h += '</section>';
-    if (L.steps && !(L.when && L.how)) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol></section>';
+    if (L.id === 0) h += introHtml(); else h += '<section id="erklaerung"><h2>Kurz erklärt</h2>' + (TTS.ok ? '<button class="say" id="say-intro">🔊 Erklärung vorlesen</button>' : '') + L.intro.map(function (p) { return '<p>' + txt(p) + '</p>'; }).join('');
+    if (L.id !== 0 && (L.when || L.how)) h += '<dl class="kv">' + (L.when ? '<dt>Wann?</dt><dd>' + txt(L.when) + '</dd>' : '') + (L.how ? '<dt>Wie?</dt><dd>' + txt(L.how) + '</dd>' : '') + '</dl>';
+    if (L.id !== 0) h += '</section>';
+    if (L.id !== 0 && L.steps && !(L.when && L.how)) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol></section>';
     if (L.mistake) h += '<div class="warn"><b>Typischer Fehler</b>' + txt(L.mistake) + '</div>';
     var heft = sectionsHtml(L);
     if (DROPPED) h += '<p class="hint heftnote">Die Lese- und Silbenübungen ohne Ton machst du im Heft (S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + ').</p>';
@@ -745,6 +847,7 @@
     bindZoom(app);
     bindCards(L); bindRecap(L); bindSecTools(L); mkBind(L);
     if (L.special === 'letters') bindLetters(L);
+    if (L.id === 0) bindIntro();
     bindSurahs();
     var si = document.getElementById('say-intro');
     if (si) si.onclick = function () {
@@ -1383,7 +1486,7 @@
 
   /* ---------- Übersicht: sechs Stufen zum Aufklappen, die aktuelle ist offen ---------- */
   var STAGES = [
-    { t: 'Erste Schritte', d: 'Was Tajwīd ist und alle Buchstaben', from: 0, to: 1 },
+    { t: 'Erste Schritte', d: 'Tajwīd, Istiʿāḏa, Basmala, Buchstaben', from: 0, to: 1 },
     { t: 'Lesen lernen', d: 'Rā’, Dehnung, Sukūn, Shadda', from: 2, to: 9 },
     { t: 'Dehnung und Nūn-Regeln', d: 'Madd, Tanwīn, Idghām, Iqlāb, Ikhfā’', from: 10, to: 17 },
     { t: 'Weitere Regeln', d: 'Qalqala, Mīm sākina, Verschmelzen', from: 18, to: 25 },
