@@ -513,3 +513,23 @@ html.dark .dpage .t.pl { background: #3d3d3d; }
 .klg-i { display: inline-flex; align-items: center; gap: 6px; }
 .klg-i i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .klg-i small { color: var(--muted); }
+button.klg-i { border: 1.5px solid var(--hair, #ccc); border-radius: 999px; background: var(--bg); color: var(--ink); padding: 6px 12px 6px 8px; font: inherit; cursor: pointer; }
+button.klg-i[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+.klg-d { max-width: 640px; margin: 10px auto 4px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: var(--r); font: 15px/1.5 system-ui, sans-serif; }
+.klg-d p { margin: 4px 0 0; }
+.dpage.book .dl { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; height: 2.05em; }
+.dpage.book.meas .dl { display: inline-flex; width: max-content; gap: .25em; }
+.dpage.book.meas { width: max-content !important; }
+.dpage.book .dl .t, .dpage.book .dl .dn { line-height: 2; }
+.dpage .dn { cursor: pointer; border-radius: .2em; }
+.dpage .dn:active { background: #d9d9d9; }
+.dpage.book .dh { margin: .15em 0; }
+.dpage.book .db .kbas { line-height: 1.9; }
+.mwrap.zoomed { overflow-x: auto; justify-content: flex-start; direction: rtl; }
+.kzoom { display: inline-flex; gap: 6px; }
+.kbtn.kz { padding: 6px 14px; min-width: 52px; justify-content: center; }
+.kbtn:disabled { opacity: .35; cursor: default; }
+.kbtn.on { background: var(--ink); color: var(--bg); }
+.dpage.book.p12 .dl { justify-content: center; gap: .3em; }
+.dpage.book.p12 { padding-top: 2.5em; padding-bottom: 2.5em; }
+.dpage.book .dh .ksura .ar { font-size: max(.75em, 15px); }
