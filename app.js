@@ -1044,7 +1044,7 @@
     document.getElementById('done').onchange = function (e) { setDone(L.id, e.target.checked); };
   }
 
-  /* ---------- Leiste oben: Lektionen · Koran · Gebet · Einstellungen ---------- */
+  /* ---------- Leiste oben: Lektionen · Koran · Gebet · Bittgebete · Einstellungen ---------- */
   var GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function topBar(view) {
     var top = document.querySelector('.top'); if (!top) return;
@@ -1052,6 +1052,7 @@
     nav.innerHTML = '<a class="tb' + (view === 'lektionen' ? ' on' : '') + '" href="./">Lektionen</a>' +
       '<a class="tb' + (view === 'koran' ? ' on' : '') + '" href="koran/">Koran</a>' +
       '<a class="tb' + (view === 'gebet' ? ' on' : '') + '" href="gebet/">Gebet</a>' +
+      '<a class="tb' + (view === 'dua' ? ' on' : '') + '" href="dua/">Bittgebete</a>' +
       '<button class="tb gear" id="open-set" aria-label="Einstellungen">' + GEAR + '</button>';
     top.appendChild(nav);
     document.getElementById('open-set').onclick = openSettings;
@@ -1803,6 +1804,13 @@
   // alte Koran-Links ohne „koran/“ (z. B. …/elif-ba/#p1) auf die Koran-Seite umleiten
   if (view !== 'koran' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
   if (view === 'koran') { topBar('koran'); koranPage(); }
+  else if (view === 'dua' && window.DUAS) {
+    // Bittgebete (dua/dua.js, Ḥiṣn al-Muslim): Diyanet-Schrift über kWords mit eigenem Satz 'h'
+    topBar('dua');
+    window.DUAS({ esc: esc, store: store,
+      qWords: function (k) { var o = K.set; K.set = 'h'; var r = kWords(k).w; K.set = o; return r; },
+      stopOthers: function () { audio.pause(); TTS.stop(); } });
+  }
   else if (view === 'gebet' && window.GEBET) {
     // Gebet-Reiter (gebet.js): nutzt Diyanet-Schrift, Vorlesestimme und Hilfsfunktionen von hier
     topBar('gebet');
