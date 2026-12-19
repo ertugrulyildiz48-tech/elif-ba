@@ -1074,7 +1074,7 @@
     if (window.DIY && window.DIY[set]) return cb(true);
     if (!kdLoading[set]) {
       kdLoading[set] = [];
-      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e2';
+      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e3';
       var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
       sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
       document.head.appendChild(sc);
