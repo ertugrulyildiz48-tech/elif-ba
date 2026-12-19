@@ -1303,6 +1303,39 @@
   }
 
   var K = { set: null, page: 0, sel: null, mode: null, list: null, idx: -1, max: KMAX };
+  // Deutsche Übersetzung (Bubenheim/Elyas, King-Fahd-Komplex), Dateien koran/de1–de30.js je Juz
+  var KTR = store('elifba-ktr') !== '0';
+  var KDEJ = [[1,1],[2,142],[2,253],[3,92],[4,24],[4,148],[5,78],[6,111],[7,88],[8,41],[9,87],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[45,33],[51,31],[58,1],[67,1],[78,1]];
+  function kDeJuz(s, a) { var j = 0; while (j + 1 < 30 && (s > KDEJ[j + 1][0] || (s === KDEJ[j + 1][0] && a >= KDEJ[j + 1][1]))) j++; return j + 1; }
+  var kdeLoading = {};
+  function kDeLoad(js, cb) {
+    var need = js.filter(function (j) { return !(window.KDE && window.KDE[j]); }), left = need.length;
+    if (!left) return cb();
+    need.forEach(function (j) {
+      if (!kdeLoading[j]) {
+        kdeLoading[j] = [];
+        var sc = document.createElement('script'); sc.src = 'koran/de' + j + '.js?v=de1';
+        var fin = function () { var l = kdeLoading[j]; kdeLoading[j] = null; l.forEach(function (f) { f(); }); };
+        sc.onload = fin; sc.onerror = fin; document.head.appendChild(sc);
+      }
+      kdeLoading[j].push(function () { if (--left === 0) cb(); });
+    });
+  }
+  function kDeText(s, a) { var j = kDeJuz(s, a); return window.KDE && window.KDE[j] ? window.KDE[j][s + ':' + a] || '' : ''; }
+  function kTrFill(p) {
+    var box = document.getElementById('k-trl'); if (!box) return;
+    var A = kPageAyahs(p), js = [];
+    A.forEach(function (x) { var j = kDeJuz(x[0], x[1]); if (js.indexOf(j) < 0) js.push(j); });
+    kDeLoad(js, function () {
+      if (K.page !== p || !document.getElementById('k-trl')) return;
+      var h = '<h3 class="ktrh">Bedeutung auf Deutsch</h3>';
+      A.forEach(function (x) {
+        h += '<p class="ktv" data-a="' + x[0] + ':' + x[1] + '" role="button"><span class="ktn">' + esc(sname(x[0])) + ' ' + x[0] + ':' + x[1] + '</span> ' + esc(kDeText(x[0], x[1])) + '</p>';
+      });
+      h += '<p class="ktrq">Übersetzung: Frank Bubenheim und Nadeem Elyas (King-Fahd-Komplex, Medina). Eine Übersetzung gibt die Bedeutung wieder, sie ersetzt den arabischen Wortlaut nicht.</p>';
+      box.innerHTML = h; kPaint();
+    });
+  }
   function kPageAyahs(p) {
     if (KDIY) return kStartList(p);
     var out = [], seen = {}, L = window.MUSHAF[kSetOf(p)].pages[p];
@@ -1366,16 +1399,17 @@
       '<button class="kbtn" id="k-range"><span class="play" aria-hidden="true">▶</span> Von … bis</button>' +
       '<button class="kbtn kfont" id="k-font" aria-label="Schrift wechseln">' + (KDIY ? 'Schrift: Diyanet' : 'Schrift: Medina') + '</button>' +
       (KDIY ? '<button class="kbtn kfont' + (KBOOK ? ' on' : '') + '" id="k-book" aria-pressed="' + KBOOK + '">Wie im Buch</button>' : '') +
+      '<button class="kbtn kfont' + (KTR ? ' on' : '') + '" id="k-tr" aria-pressed="' + KTR + '">Deutsch</button>' +
       (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
       '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? (KBOOK && window.DIYL && window.DIYL[set] ? kDiyBook(p) : kDiyPage(p)) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
-      '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kLegend() +
+      '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kLegend() + (KTR ? '<div class="ktr" id="k-trl" lang="de"></div>' : '') +
       '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
       '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
       '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
       '<p class="hint kh">' + (KDIY ? 'Tipp auf die Versrosette, dann wird der Vers sofort vorgelesen. Tipp auf den Text, um ihn zu markieren. A+ vergrößert die Schrift.' : 'Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.') + '</p>';
     app.innerHTML = h;
     app.querySelector('.mpage').className += KDIY ? ' dpage' + (KBOOK ? ' book' : '') + (p <= (KDIY ? 0 : 2) ? ' p12' : '') : ' mp' + p;
-    if (KDIY) kFitD(); else kFit(); kPaint(); kSave(); kPrefetch(p);
+    if (KDIY) kFitD(); else kFit(); kPaint(); kSave(); kPrefetch(p); if (KTR) kTrFill(p);
     document.title = 'Koran · Seite ' + p + ' · Elif Ba Ikra';
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#p' + p);
   }
@@ -1385,6 +1419,7 @@
       var a = el.dataset.a;
       el.classList.toggle('sel', a === sel); el.classList.toggle('pl', a === pl); el.classList.toggle('mk', marks.indexOf(a) > -1);
     });
+    [].forEach.call(app.querySelectorAll('.ktv'), function (el) { var a = el.dataset.a; el.classList.toggle('sel', a === sel); el.classList.toggle('pl', a === pl); });
     var basPl = K.list && K.idx >= 0 && K.list[K.idx] && K.list[K.idx].bas ? K.list[K.idx].s : 0;
     [].forEach.call(app.querySelectorAll('.kbas'), function (el) { el.classList.toggle('pl', +el.dataset.s === basPl); });
     kBar();
@@ -1478,12 +1513,15 @@
       if (dn) { var q = dn.dataset.a.split(':'); kSelect(+q[0], +q[1], true); return; }
       var t = ev.target.closest('.mpage .t');
       if (t) { var k = t.dataset.a.split(':'); var same = K.sel && K.sel[0] === +k[0] && K.sel[1] === +k[1]; kSelect(+k[0], +k[1], false); if (same) kOne(+k[0], +k[1]); return; }
+      var tv = ev.target.closest('.ktv');
+      if (tv) { var kq = tv.dataset.a.split(':'); var same2 = K.sel && K.sel[0] === +kq[0] && K.sel[1] === +kq[1]; kSelect(+kq[0], +kq[1], false); if (same2) kOne(+kq[0], +kq[1]); var el2 = app.querySelector('.mpage .t[data-a="' + tv.dataset.a + '"]'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       var hs = ev.target.closest('.ksura'); if (hs) { var s = +hs.dataset.s; kStart(kItems([s, 1], s, KSURA[s][1], true), 'Ganze Sure ' + sname(s)); return; }
       var bs = ev.target.closest('.kbas'); if (bs) { K.sel = null; kStart([{ bas: true, s: +bs.dataset.s }], 'Basmala'); return; }
       var id = ev.target.closest('button, a') && ev.target.closest('button, a').id;
       if (id === 'k-next') kGo(K.page + 1, 1);
       else if (id === 'k-prev') kGo(K.page - 1, -1);
       else if (id === 'k-col') { PREF.tj = !PREF.tj; store('elifba-tj', PREF.tj ? '1' : '0'); applyPrefs(); if (KDIY) { var y = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y); } else { var b = document.getElementById('k-col'); b.classList.toggle('on', PREF.tj); b.setAttribute('aria-pressed', String(PREF.tj)); } }
+      else if (id === 'k-tr') { KTR = !KTR; store('elifba-ktr', KTR ? '1' : '0'); var y2 = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y2); }
       else if (id === 'k-book') { KBOOK = !KBOOK; store('elifba-kbook', KBOOK ? '1' : '0'); kRender(K.page, 0); }
       else if (id === 'k-zm' || id === 'k-zp') {
         KZOOM = Math.max(1, Math.min(2.5, Math.round((KZOOM + (id === 'k-zp' ? 0.25 : -0.25)) * 100) / 100)); store('elifba-kzoom', String(KZOOM));
