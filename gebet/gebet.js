@@ -77,7 +77,16 @@ window.GEBET = function (api) {
   SUREN.forEach(function (s) {
     T['s' + s] = { t: api.sname(s), tk: 'Sure ' + s, q: surKeys(s), de: SUREN_DE[s], when: 'Als Zusatzsure nach der Fātiḥa.', sura: s };
   });
-  Object.keys(T).forEach(function (id) { T[id].id = id; if (GAUD_OK && GFILE[id]) T[id].file = GAUD + GFILE[id]; });
+  // Ḥiṣn al-Muslim (hisnmuslim.com, offene Schnittstelle für Entwickler): je Gebet eine Aufnahme. Am Anfang sagt der Sprecher den Titel
+  // („Duʿāʾ ar-rukūʿ, yaqūlu …“), am Ende manchmal „ṯalāṯa marrāt“. Darum spielt nur genau der Gebetstext (Sekunden geprüft per Spracherkennung, 19.12.).
+  var HISN = 'https://www.hisnmuslim.com/audio/ar/';
+  var HCLIP = { subhaneke: [28, 0.55, 12.1], ruku: [33, 5.30, 7.95], semia: [38, 5.40, 7.70], secde: [41, 4.88, 7.50], tahiyyat: [52, 6.92, 32.75],
+    salli: [53, 9.35, 22.30], barik: [53, 23.90, 36.85], entesselam: [66, 13.15, 20.30] };
+  Object.keys(T).forEach(function (id) {
+    T[id].id = id;
+    if (HCLIP[id]) T[id].ext = { u: HISN + HCLIP[id][0] + '.mp3', a: HCLIP[id][1], b: HCLIP[id][2] };
+    else if (GAUD_OK && GFILE[id]) T[id].file = GAUD + GFILE[id];
+  });
 
   // Text für die Diyanet-Darstellung (gleiche Logik wie im Koran-Reiter: Allah rot, Medd-Strich rot, Tajwīd-Farben)
   window.DIY = window.DIY || {}; window.DIYR = window.DIYR || {};
@@ -130,15 +139,16 @@ window.GEBET = function (api) {
     }
     return h + '</div>';
   }
-  function hasAudio(x) { return !!(x.q || x.file); }
+  function hasAudio(x) { return !!(x.q || x.file || x.ext); }
   function tracks(x) {
     if (x.clip) { var k = x.q[0].split(':'); var a0 = Math.max(0, x.clip[0] - 40) / 1000, b0 = (x.clip[1] + 120) / 1000; return [{ u: CLIP + k[0] + '.mp3#t=' + a0.toFixed(2) + ',' + b0.toFixed(2), a: a0, b: b0, i: 0 }]; }
     if (x.q) return x.q.map(function (k, i) { var p = k.split(':'); return { u: AYAH + pad(p[0]) + pad(p[1]) + '.mp3', u2: AYAH2 + pad(p[0]) + pad(p[1]) + '.mp3', i: i }; });
+    if (x.ext) return [{ u: x.ext.u + '#t=' + x.ext.a.toFixed(2) + ',' + x.ext.b.toFixed(2), a: x.ext.a, b: x.ext.b, i: -1 }];
     if (x.file) return [{ u: x.file, i: -1 }];
     return [];
   }
-  function recOf(x) { return x.q ? REC : 'Namaz Duaları (archive.org)'; }
-  var NOREC = 'Für dieses Gebet gibt es noch keine geprüfte Aufnahme. Lies es mit der Umschrift.';
+  function recOf(x) { return x.q ? REC : x.ext ? 'Ḥiṣn al-Muslim (hisnmuslim.com)' : 'Namaz Duaları (archive.org)'; }
+  var NOREC = 'Für diesen Text gibt es noch keine Aufnahme, die genau dazu passt. Lies ihn mit der Umschrift.';
   var uidN = 0, UID = {};
   // Ein Text als Karte: Titel, Arabisch, Umschrift, Bedeutung, Anhören
   function textCard(id, opt) {
@@ -293,7 +303,7 @@ window.GEBET = function (api) {
     });
     h += '<section class="gsec"><h2>Wie viele Rakʿa?</h2><table class="graka">' + RAKA.map(function (r) { return '<tr><td><b>' + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small></td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</table>' +
       '<p class="gnote">Bei 3 oder 4 Rakʿa: Nach der 2. Rakʿa sitzt du, sprichst nur das Attaḥiyyāt und stehst mit dem Takbīr wieder auf. In der 3. und 4. Rakʿa eines Farḍ-Gebets liest du nur die Fātiḥa, ohne Zusatzsure. Erst im letzten Sitzen kommen Ṣalawāt, Bittgebete und Salām.</p></section>';
-    h += '<footer>Nach der hanafitischen Rechtsschule, wie in den Gebetsbüchern der Diyanet. Rezitation der Koran-Teile: ' + REC + ' (everyayah.com, quranicaudio.com).' + (GAUD_OK ? ' Gebete ohne Koranvers: Namaz Duaları (archive.org).' : '') + '</footer>';
+    h += '<footer>Nach der hanafitischen Rechtsschule, wie in den Gebetsbüchern der Diyanet. Rezitation der Koran-Teile: ' + REC + ' (everyayah.com, quranicaudio.com).' + ' Gebete ohne Koranvers: Aufnahmen von Ḥiṣn al-Muslim (hisnmuslim.com).' + '</footer>';
     app.innerHTML = h;
     document.title = 'Gebet · Elif Ba Ikra';
     document.getElementById('g-all').onclick = function () { playAll(this, null); };
