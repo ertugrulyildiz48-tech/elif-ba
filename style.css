@@ -658,3 +658,5 @@ html.dark .dpage .dn b { color: #fff; }
 html.dark .dpage .lfz, html.dark .dpage .lfz i { color: #ff5c73 !important; }
 html.dark .dpage .mdl::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%2026%22%3E%3Cpath%20d%3D%22M1%2021%20C3%2015%207%2010%2013%2010%20C22%2010%2034%2014%2050%2015%20C70%2016%2086%2012%2099%203%20C97%209%2090%2015%2080%2019%20C66%2024%2048%2025%2030%2022%20C20%2020%2012%2018%207%2019%20C4%2019.5%202%2020.5%201%2021%20Z%22%20fill%3D%22%23ff5c73%22/%3E%3C/svg%3E"); }
 .dpage.nomd .mdl::before { display: none; }
+/* Runde 26: jede Erklärung und Aufgabe zum Anhören */
+.hs .ssay { margin: 2px 0 16px; }

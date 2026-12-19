@@ -468,6 +468,7 @@
       var anchors = pending.concat(marks.slice(1)).map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
       pending = [];
       out.push('<article class="hs ' + (auf ? 'auf' : 'erk') + '" id="' + id + '">' + anchors + '<header><span class="tag">' + (auf ? 'Üben' : 'Anhören') + '</span><small>Heft S. ' + s.page + '</small></header><h3>' + esc(shortTitle(s.title, L, MK)) + '</h3>' +
+        (TTS.ok ? '<button class="say ssay" data-sec="' + i + '">🔊 ' + (auf ? 'Aufgabe anhören' : 'Erklärung anhören') + '</button>' : '') +
         (MK ? mkHtml(MK, L, s) : '') + html + '</article>');
     });
     LOOSE = LOOSE.concat(pending);
@@ -476,6 +477,24 @@
   }
 
   /* ---------- Erklärung zum Abschnitt: anhören oder lesen ---------- */
+  /* Vorlesetext eines Abschnitts: Titel, Erklärung bzw. Arbeitsauftrag aus dem Heft, dazu ein Satz, wie man in der App übt */
+  function secSay(L, s) {
+    var auf = s.kind === 'aufgabe', MK = auf ? mkFor(L, s.page) : null;
+    // nur ganze Sätze: keine Bildbeschriftungen, Versangaben oder Buchstabenlisten aus dem Heftbild
+    var t = secText(s).map(function (x) { return x.replace(/^Aufgabe\s*·\s*/, '').replace(/\(\s*[,;]\s*/g, '(').trim(); }).filter(function (x) {
+      if (!/[a-zäöüß]/.test(x) || /^Aufgabe\s*·?$/.test(x) || /^[^.!?]{0,40}\d+\s*:\s*\d+[\s\d:A-Za-zÀ-ž'’ʿ-]*$/.test(x)) return false;
+      if (/[.!?:]$/.test(x)) return true;
+      return x.split(/\s+/).length >= 5 && /(^|\s)[a-zäöü]/.test(x);
+    });
+    var out = [shortTitle(s.title, L, MK) + '.'].concat(t);
+    if (MK) out.push('So übst du hier: Tippe zuerst eine Farbe an. Dann tippe die Buchstaben an, die zu dieser Regel gehören. Zum Schluss drückst du auf Korrigieren.');
+    else if (auf) {
+      var cards = s.parts.some(function (p) { return p.cards && p.cards.length; }), tiles = s.parts.some(function (p) { return p.tiles || (p.img && !('mushaf' in p) && !p.plain); });
+      if (cards) out.push('Tippe auf eine Karte, dann hörst du genau diese Stelle. Hör gut zu und lies sie danach selbst laut nach.');
+      else if (tiles) out.push('Lies jede Zeile langsam von rechts nach links und achte auf die Zeichen.');
+    }
+    return out;
+  }
   function secText(s) { return (s.text || []).filter(function (t) { return t !== s.title && t.replace(/\s/g, '') !== s.title.replace(/\s/g, ''); }); }
   function secTools(s, i) {
     var t = secText(s); if (!t.length) return '';
@@ -485,7 +504,7 @@
   }
   function bindSecTools(L) {
     app.querySelectorAll('.say[data-sec]').forEach(function (el) {
-      el.onclick = function () { var s = L.sections[+el.dataset.sec]; say([s.title + '.'].concat(secText(s)), el); };
+      el.onclick = function () { say(secSay(L, L.sections[+el.dataset.sec]), el); };
     });
     app.querySelectorAll('.readbtn').forEach(function (el) {
       el.onclick = function () { var b = document.getElementById('stext-' + el.dataset.sec); b.hidden = !b.hidden; el.classList.toggle('on', !b.hidden); el.setAttribute('aria-expanded', String(!b.hidden)); };
