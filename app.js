@@ -667,10 +667,10 @@
     // in Sätze teilen; ein Abschnitt (Absatz) bekommt eine längere Pause
     function split(blocks) {
       var out = [];
-      blocks.forEach(function (b) {
+      blocks.forEach(function (b, bi) {
         var s = clean(b); if (!s) return;
         var ss = s.match(/[^.!?:]+[.!?:]*/g) || [s];
-        ss.forEach(function (x, i) { x = x.trim(); if (x.length > 1) out.push({ t: x, p: i === ss.length - 1 ? 650 : 320 }); });
+        ss.forEach(function (x, i) { x = x.trim(); if (x.length > 1) out.push({ t: x, p: i === ss.length - 1 ? 650 : 320, b: bi }); });
       });
       return out;
     }
@@ -685,7 +685,8 @@
       if (state !== 'on') return;
       if (idx >= parts.length) { stop(); return; }
       var my = ++uid, t = parts[idx].t, v = pick();
-      if (!v) { state = 'idle'; ui(); noMale(); return; }
+      if (onb) try { onb(parts[idx].b); } catch (e) {}
+      if (!v) { state = 'idle'; ui(); noMale(); if (onb) { var f0 = onb; onb = null; try { f0(-1); } catch (e) {} } return; }
       var done = function () { if (my !== uid || state !== 'on') return; var p = parts[idx].p; idx++; ui(); timer = setTimeout(speakOne, p); };
       if (A) { window.__ttsDone = function (id) { if (+id === my) done(); }; A.speak(t, 0.95, v ? v.id : '', String(my)); }
       else {
@@ -701,10 +702,13 @@
       document.body.appendChild(n); setTimeout(function () { n.remove(); }, 4500);
     }
     var rec = null; // aufgenommene Stimme (mp3), sonst Gerätestimme
+    var onb = null; // Rückmeldung: welcher Abschnitt gerade gelesen wird (-1 = fertig)
     function fmt(t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
     function hush() { uid++; clearTimeout(timer); if (rec) rec.pause(); if (A) A.stop(); else if (sy) sy.cancel(); }
-    function start(blocks, el) {
+    function start(blocks, el, cb) {
       if (btn === el && state !== 'idle') { stop(); return; }
+      if (onb) try { onb(-1); } catch (e) {}
+      onb = cb || null;
       hush(); audio.pause();
       if (btn) btn.classList.remove('on');
       if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; }
@@ -726,7 +730,7 @@
     }
     function pause() { if (state !== 'on') return; hush(); state = 'paused'; ui(); }
     function resume() { if (state !== 'paused') return; state = 'on'; if (rec) { rec.play(); ui(); } else speakOne(); }
-    function stop() { hush(); if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; } state = 'idle'; ui(); btn = null; }
+    function stop() { hush(); if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; } state = 'idle'; ui(); btn = null; if (onb) { var f = onb; onb = null; try { f(-1); } catch (e) {} } }
     function makeBar() {
       var b = document.createElement('div'); b.className = 'ttsbar'; b.hidden = true;
       b.innerHTML = '<div class="tt-i"><b>Vorlesen</b><span class="tt-s"></span></div><button class="tt-b" id="tt-p">❚❚ Pause</button><button class="tt-b" id="tt-x">■ Stopp</button>';
@@ -1323,15 +1327,25 @@
     });
   }
   function kDeText(s, a) { var j = kDeJuz(s, a); return window.KDE && window.KDE[j] ? window.KDE[j][s + ':' + a] || '' : ''; }
+  // Deutsch vorlesen (männliche Stimme wie im Rest der App); der gelesene Vers wird markiert
+  function kDeSay(keys, el) {
+    audio.pause();
+    var txt = keys.map(function (k) { var q = k.split(':'); return kDeText(+q[0], +q[1]); });
+    TTS.start(txt, el, function (b) {
+      [].forEach.call(app.querySelectorAll('.ktv.rd'), function (e) { e.classList.remove('rd'); });
+      if (b < 0 || !keys[b]) return;
+      var e = app.querySelector('.ktv[data-a="' + keys[b] + '"]'); if (e) { e.classList.add('rd'); if (keys.length > 1 && e.scrollIntoView) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    });
+  }
   function kTrFill(p) {
     var box = document.getElementById('k-trl'); if (!box) return;
     var A = kPageAyahs(p), js = [];
     A.forEach(function (x) { var j = kDeJuz(x[0], x[1]); if (js.indexOf(j) < 0) js.push(j); });
     kDeLoad(js, function () {
       if (K.page !== p || !document.getElementById('k-trl')) return;
-      var h = '<h3 class="ktrh">Bedeutung auf Deutsch</h3>';
+      var h = '<div class="ktrt"><h3 class="ktrh">Bedeutung auf Deutsch</h3><button class="kbtn" id="k-trall"><span class="play" aria-hidden="true">▶</span> Seite auf Deutsch anhören</button></div>';
       A.forEach(function (x) {
-        h += '<p class="ktv" data-a="' + x[0] + ':' + x[1] + '" role="button"><span class="ktn">' + esc(sname(x[0])) + ' ' + x[0] + ':' + x[1] + '</span> ' + esc(kDeText(x[0], x[1])) + '</p>';
+        h += '<p class="ktv" data-a="' + x[0] + ':' + x[1] + '" role="button"><button class="ktsay" data-a="' + x[0] + ':' + x[1] + '" aria-label="Vers ' + x[0] + ':' + x[1] + ' auf Deutsch anhören">▶</button><span class="ktn">' + esc(sname(x[0])) + ' ' + x[0] + ':' + x[1] + '</span> ' + esc(kDeText(x[0], x[1])) + '</p>';
       });
       h += '<p class="ktrq">Übersetzung: Frank Bubenheim und Nadeem Elyas (King-Fahd-Komplex, Medina). Eine Übersetzung gibt die Bedeutung wieder, sie ersetzt den arabischen Wortlaut nicht.</p>';
       box.innerHTML = h; kPaint();
@@ -1514,6 +1528,9 @@
       if (dn) { var q = dn.dataset.a.split(':'); kSelect(+q[0], +q[1], true); return; }
       var t = ev.target.closest('.mpage .t');
       if (t) { var k = t.dataset.a.split(':'); var same = K.sel && K.sel[0] === +k[0] && K.sel[1] === +k[1]; kSelect(+k[0], +k[1], false); if (same) kOne(+k[0], +k[1]); return; }
+      var ks = ev.target.closest('.ktsay');
+      if (ks) { kDeSay([ks.dataset.a], ks); return; }
+      if (ev.target.closest('#k-trall')) { kDeSay(kPageAyahs(K.page).map(function (x) { return x[0] + ':' + x[1]; }), document.getElementById('k-trall')); return; }
       var tv = ev.target.closest('.ktv');
       if (tv) { var kq = tv.dataset.a.split(':'); var same2 = K.sel && K.sel[0] === +kq[0] && K.sel[1] === +kq[1]; kSelect(+kq[0], +kq[1], false); if (same2) kOne(+kq[0], +kq[1]); var el2 = app.querySelector('.mpage .t[data-a="' + tv.dataset.a + '"]'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       var hs = ev.target.closest('.ksura'); if (hs) { var s = +hs.dataset.s; kStart(kItems([s, 1], s, KSURA[s][1], true), 'Ganze Sure ' + sname(s)); return; }

@@ -767,3 +767,8 @@ body, button, input, select, textarea { font-family: var(--de); }
 .dt.let .dtx { font-size: 38px; line-height: 1.5; }
 .dt.long .dtx { font-size: 24px; line-height: 2; }
 .dt .dpl { font-family: var(--de); }
+.ktrt { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+.ktrt .ktrh { margin: 4px 0; }
+.ktsay { float: right; margin: 0 0 4px 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; cursor: pointer; }
+.ktv.rd { background: #e4e4e4; box-shadow: inset 3px 0 0 var(--ink); }
+html.dark .ktv.rd { background: #333; }
