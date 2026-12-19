@@ -1034,7 +1034,7 @@
       l[1].forEach(function (x) {
         var W = kWords(x[0]); for (var u in W.used) used[u] = 1;
         for (var i = x[1]; i < x[2]; i++) parts.push('<span class="t" data-a="' + x[0] + '">' + W.w[i] + '</span>');
-        if (x[2] >= W.w.length) parts.push('<span class="dn" data-a="' + x[0] + '" role="button" aria-label="Vers ' + x[0] + ' anhören">\u06dd' + kArNum(x[0].split(':')[1]) + '</span>');
+        if (x[2] >= W.w.length) parts.push('<span class="dn" data-a="' + x[0] + '" role="button" aria-label="Vers ' + x[0] + ' anhören"><b>' + kArNum(x[0].split(':')[1]) + '</b></span>');
       });
       h += '<div class="dl">' + parts.join('') + '</div>';
     });
@@ -1100,7 +1100,7 @@
       }
       if (!open) { h += '<p class="dtx">'; open = true; }
       var seg = V[s + ':' + a] || [];
-      h += '<span class="t" data-a="' + s + ':' + a + '">' + seg.map(function (g) { if (typeof g === 'string') return g; used[g[1]] = 1; return '<i class="r' + g[1] + '">' + g[0] + '</i>'; }).join('') + '</span> <span class="dn" data-a="' + s + ':' + a + '" role="button" aria-label="Vers ' + s + ':' + a + ' anhören">\u06dd' + kArNum(a) + '</span> ';
+      h += '<span class="t" data-a="' + s + ':' + a + '">' + seg.map(function (g) { if (typeof g === 'string') return g; used[g[1]] = 1; return '<i class="r' + g[1] + '">' + g[0] + '</i>'; }).join('') + '</span> <span class="dn" data-a="' + s + ':' + a + '" role="button" aria-label="Vers ' + s + ':' + a + ' anhören"><b>' + kArNum(a) + '</b></span> ';
     });
     if (open) h += '</p>';
     K.used = used;
@@ -1250,7 +1250,7 @@
       '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
       '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
       '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
-      '<p class="hint kh">' + (KDIY ? 'Tipp auf das Verszeichen ۝, dann wird der Vers sofort vorgelesen. Tipp auf den Text, um ihn zu markieren. A+ vergrößert die Schrift.' : 'Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.') + '</p>';
+      '<p class="hint kh">' + (KDIY ? 'Tipp auf die Versrosette, dann wird der Vers sofort vorgelesen. Tipp auf den Text, um ihn zu markieren. A+ vergrößert die Schrift.' : 'Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.') + '</p>';
     app.innerHTML = h;
     app.querySelector('.mpage').className += KDIY ? ' dpage' + (KBOOK ? ' book' : '') + (p <= (KDIY ? 0 : 2) ? ' p12' : '') : ' mp' + p;
     if (KDIY) kFitD(); else kFit(); kPaint(); kSave(); kPrefetch(p);
