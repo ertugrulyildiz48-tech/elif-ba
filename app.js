@@ -472,7 +472,7 @@
         (MK ? mkHtml(MK, L, s) : '') + html + '</article>');
     });
     LOOSE = LOOSE.concat(pending);
-    out = out.concat(diyHtml());
+    out = out.concat(diyHtml().filter(Boolean));
     if (!out.length) return '';
     return '<section id="heft">' + out.join('') + '</section>';
   }
@@ -484,6 +484,7 @@
   function diyHtml() {
     var DY = window.ELIFBA_DIY; if (!DY) return [];
     return DY.map(function (S, si) {
+      if (!S.g.length) return '';
       return '<article class="hs auf diy" id="diyanet-' + (si + 1) + '"><header><span class="tag">Diyanet-Elifba</span><small>Tecvidli Elifba</small></header><h3>' + esc(S.t) + '</h3>' +
         (TTS.ok ? '<button class="say ssay" data-diy="' + si + '">🔊 Erklärung anhören</button>' : '') +
         S.x.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') +
@@ -491,8 +492,9 @@
           return (g.h ? '<h4 class="dgh">' + esc(g.h) + '</h4>' : '') + (g.d ? '<p class="dgd">' + txt(g.d) + '</p>' : '') +
             '<div class="dgrid">' + g.i.map(function (e, ii) {
               var sp = e.bw > 600 ? 6 : e.bw > 400 ? 4 : 3, snd = e.a || e.l;
-              return '<button class="dt' + (snd ? ' snd' : '') + '" style="grid-column:span ' + sp + '" data-s="' + si + '" data-g="' + gi + '" data-i="' + ii + '" aria-label="' + esc(e.t) + '">' +
-                '<img alt="" width="' + e.w + '" height="' + e.h + '" src="' + e.img + '">' + (snd ? '<span class="dpl" aria-hidden="true">▶</span>' : '<span class="dok" aria-hidden="true">✓</span>') + '</button>';
+              var long = e.t.length > 14; sp = e.l ? 3 : e.t.length > 26 ? 12 : long ? 6 : 3;
+              return '<button class="dt' + (long ? ' long' : '') + (e.l ? ' let' : '') + '" style="grid-column:span ' + sp + '" data-s="' + si + '" data-g="' + gi + '" data-i="' + ii + '" aria-label="' + esc(e.t) + ' anhören">' +
+                '<span class="dtx ar">' + esc(e.t) + '</span><span class="dpl" aria-hidden="true">▶</span></button>';
             }).join('') + '</div>';
         }).join('') + '<p class="dsrc">Übungen: Tecvidli Elifba, Präsidium für Religionsangelegenheiten (Diyanet), Ankara 2025.</p></article>';
     });
@@ -505,7 +507,6 @@
         var e = DY[+el.dataset.s].g[+el.dataset.g].i[+el.dataset.i]; TTS.stop();
         if (e.a) playClip(CLIP + e.a.c + '.mp3', e.a.a, e.a.b, sname(e.a.c) + ' ' + e.a.k, (e.t.indexOf(' ') > 0 ? 'Genau diese Wörter' : 'Genau dieses Wort') + ' · Maḥmūd Khalīl al-Ḥuṣarī', el);
         else if (e.l && LETTER_MP3[e.l]) play([LETTER + LETTER_MP3[e.l] + '.mp3'], (letterInfo(e.l) || [0, e.l])[1], 'Aufnahme: IslamCan.com', el);
-        else el.classList.toggle('done');
       };
     });
   }
