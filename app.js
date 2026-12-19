@@ -594,7 +594,9 @@
     function pick() {
       var vs = voices(), want = store('elifba-voice');
       for (var i = 0; i < vs.length; i++) if (vs[i].id === want) return vs[i];
-      return vs.slice().sort(function (a, b) { return score(b) - score(a); })[0] || null;
+      // Nur eine männliche Stimme (Ertugrul: keine Frauenstimme). Ohne männliche Stimme liest das Gerät nicht vor.
+      var best = vs.slice().sort(function (a, b) { return score(b) - score(a); })[0] || null;
+      return best && score(best) >= 4 ? best : null;
     }
     var AB = [[/\bz\.\s?B\./g, 'zum Beispiel'], [/\bd\.\s?h\./g, 'das heißt'], [/\bu\.\s?a\./g, 'unter anderem'], [/\bbzw\./g, 'beziehungsweise'], [/\busw\./g, 'und so weiter'],
       [/\bggf\./g, 'gegebenenfalls'], [/\bca\./g, 'circa'], [/\bNr\./g, 'Nummer'], [/\bS\.\s?(?=\d)/g, 'Seite '], [/\bvgl\./g, 'vergleiche'], [/(\d)\s?[–-]\s?(\d)/g, '$1 bis $2'],
@@ -628,6 +630,7 @@
       if (state !== 'on') return;
       if (idx >= parts.length) { stop(); return; }
       var my = ++uid, t = parts[idx].t, v = pick();
+      if (!v) { state = 'idle'; ui(); noMale(); return; }
       var done = function () { if (my !== uid || state !== 'on') return; var p = parts[idx].p; idx++; ui(); timer = setTimeout(speakOne, p); };
       if (A) { window.__ttsDone = function (id) { if (+id === my) done(); }; A.speak(t, 0.95, v ? v.id : '', String(my)); }
       else {
@@ -637,6 +640,10 @@
         sy.cancel(); sy.speak(u);
       }
       ui();
+    }
+    function noMale() {
+      var n = document.createElement('div'); n.className = 'toast'; n.textContent = 'Auf diesem Gerät gibt es keine männliche deutsche Stimme. Eine Frauenstimme benutzt die App nicht.';
+      document.body.appendChild(n); setTimeout(function () { n.remove(); }, 4500);
     }
     var rec = null; // aufgenommene Stimme (mp3), sonst Gerätestimme
     function fmt(t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
