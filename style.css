@@ -772,3 +772,9 @@ body, button, input, select, textarea { font-family: var(--de); }
 .ktsay { float: right; margin: 0 0 4px 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; cursor: pointer; }
 .ktv.rd { background: #e4e4e4; box-shadow: inset 3px 0 0 var(--ink); }
 html.dark .ktv.rd { background: #333; }
+
+/* Diyanet-Kacheln: einzeilig, gleich hoch, Raster ohne Lücken (Spalten setzt packGrid) */
+.dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 92px; gap: 8px; }
+.dgrid .dt { min-height: 0; height: 100%; padding: 6px 12px; overflow: hidden; }
+.dt .dtx, .dt.let .dtx { white-space: nowrap; font-size: 30px; line-height: 1.6; }
+.dt.let .dtx { font-size: 36px; }

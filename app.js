@@ -491,16 +491,53 @@
         S.g.map(function (g, gi) {
           return (g.h ? '<h4 class="dgh">' + esc(g.h) + '</h4>' : '') + (g.d ? '<p class="dgd">' + txt(g.d) + '</p>' : '') +
             '<div class="dgrid">' + g.i.map(function (e, ii) {
-              var sp = e.bw > 600 ? 6 : e.bw > 400 ? 4 : 3, snd = e.a || e.l;
-              var long = e.t.length > 14; sp = e.l ? 3 : e.t.length > 26 ? 12 : long ? 6 : 3;
-              return '<button class="dt' + (long ? ' long' : '') + (e.l ? ' let' : '') + '" style="grid-column:span ' + sp + '" data-s="' + si + '" data-g="' + gi + '" data-i="' + ii + '" aria-label="' + esc(e.t) + ' anhören">' +
+              return '<button class="dt' + (e.l ? ' let' : '') + '" data-s="' + si + '" data-g="' + gi + '" data-i="' + ii + '" aria-label="' + esc(e.t) + ' anhören">' +
                 '<span class="dtx ar">' + esc(e.t) + '</span><span class="dpl" aria-hidden="true">▶</span></button>';
             }).join('') + '</div>';
         }).join('') + '<p class="dsrc">Übungen: Tecvidli Elifba, Präsidium für Religionsangelegenheiten (Diyanet), Ankara 2025.</p></article>';
     });
   }
+  /* Kacheln ordentlich verteilen: jedes Beispiel bleibt in EINER Zeile, langes Beispiel bekommt 2, 3 oder alle Spalten,
+     jede Reihe wird ganz gefüllt (Restplatz auf die Kacheln der Reihe verteilt), alle Kacheln gleich hoch */
+  function packGrid(g) {
+    var W = g.clientWidth; if (!W) return;
+    var N = W < 560 ? 4 : W < 820 ? 6 : 8, gap = 8, cw = (W - gap * (N - 1)) / N, pad = 30;
+    g.style.gridTemplateColumns = 'repeat(' + N + ', minmax(0, 1fr))';
+    var ts = [].slice.call(g.children);
+    ts.forEach(function (t) { t.style.gridColumn = 'span ' + N; var x = t.querySelector('.dtx'); if (x) x.style.fontSize = ''; });
+    var tw = [], need = ts.map(function (t, i) {
+      var x = t.querySelector('.dtx'), w = (x ? x.getBoundingClientRect().width : 0) + pad, sp = 1; tw[i] = w;
+      while (sp < N && sp * cw + (sp - 1) * gap < w) sp++;
+      if (x && W < w) x.style.fontSize = Math.floor(parseFloat(getComputedStyle(x).fontSize) * (W - pad) / (w - pad)) + 'px';
+      return sp;
+    });
+    var row = [], used = 0;
+    function flush() {
+      // Restspalten bekommt jeweils die Kachel, deren Text am engsten sitzt
+      for (var left = N - used; left > 0 && row.length; left--) {
+        var b = row[0]; row.forEach(function (j) { if (tw[j] / need[j] > tw[b] / need[b]) b = j; }); need[b]++;
+      }
+      row = []; used = 0;
+    }
+    // Reihen füllen: passt die nächste Kachel nicht mehr, rückt eine der nächsten passenden nach (Reihenfolge bleibt fast gleich)
+    var rest = need.map(function (_, i) { return i; }), ord = 0;
+    while (rest.length) {
+      for (var j = 0; j < rest.length && j < 8 && used < N; j++) {
+        var i = rest[j]; if (used + need[i] > N) continue;
+        row.push(i); used += need[i]; ts[i].style.order = ord++; rest.splice(j, 1); j--;
+      }
+      if (!row.length) { var i0 = rest.shift(); row.push(i0); used = need[i0]; ts[i0].style.order = ord++; }
+      flush();
+    }
+    ts.forEach(function (t, i) { t.style.gridColumn = 'span ' + need[i]; });
+  }
+  var packRO = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { packGrid(e.target); }); }) : null;
   function bindDiy() {
     var DY = window.ELIFBA_DIY; if (!DY) return;
+    app.querySelectorAll('.dgrid').forEach(function (g) {
+      if (packRO) packRO.observe(g); else packGrid(g);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { packGrid(g); });
+    });
     app.querySelectorAll('.say[data-diy]').forEach(function (el) { el.onclick = function () { say(diySay(DY[+el.dataset.diy]), el); }; });
     app.querySelectorAll('.dt').forEach(function (el) {
       el.onclick = function () {
