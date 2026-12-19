@@ -276,7 +276,7 @@
     }).join('') + '</div></section>';
   }
   function bindVerses(L) {
-    app.querySelectorAll('.verse').forEach(function (el) {
+    app.querySelectorAll('.verse[data-i]').forEach(function (el) {
       el.onclick = function () { var v = L.audio_verses[+el.dataset.i], p = v.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + v.k, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
     });
   }
@@ -840,6 +840,38 @@
     ] }
   ];
   var FLOWN = { I: 'Istiʿāḏa', B: 'Basmala', A: '1. Vers', E: 'Letzter Vers' };
+  /* Was beim Antippen eines Ablaufs erscheint: jeder Baustein auf Arabisch, dazu wie verbunden oder angehalten wird.
+     Beispiele: Istiʿāḏa, Basmala, Sure al-Iḫlāṣ (112) und al-Falaq (113), bei at-Tauba 9:1. */
+  var FLOWT = {
+    I: { ar: 'أَعُوذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', tr: 'Aʿūḏu billāhi mina š-šaiṭāni r-raǧīm', end: 'الرَّجِيمْ', endTr: 'ar-raǧīm', last: 'الرَّجِيمِ', lastTr: 'ar-raǧīmi' },
+    B: { ar: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ', tr: 'Bismillāhi r-raḥmāni r-raḥīm', k: '1:1', end: 'الرَّحِيمْ', endTr: 'ar-raḥīm', last: 'الرَّحِيمِ', lastTr: 'ar-raḥīmi' },
+    A: { ar: 'قُلْ هُوَ اللّٰهُ اَحَدٌ', tr: 'Qul huwa llāhu aḥad', k: '112:1', first: 'قُلْ', firstTr: 'qul' },
+    T: { ar: 'بَرَٓاءَةٌ مِنَ اللّٰهِ وَرَسُولِهٖٓ', tr: 'Barāʾatun mina llāhi wa rasūlihī …', k: '9:1', first: 'بَرَٓاءَةٌ', firstTr: 'barāʾatun' },
+    E: { ar: 'وَلَمْ يَكُنْ لَهُ كُفُوًا اَحَدٌ', tr: 'Wa lam yakun lahū kufuwan aḥad', k: '112:4', end: 'اَحَدْ', endTr: 'aḥad', last: 'اَحَدٌ', lastTr: 'aḥadun' },
+    N: { ar: 'قُلْ اَعُوذُ بِرَبِّ الْفَلَقِ', tr: 'Qul aʿūḏu bi-rabbi l-falaq', k: '113:1', first: 'قُلْ', firstTr: 'qul' }
+  };
+  function flowDetail(it) {
+    var tauba = it[2].length === 2, keys = it[2].map(function (x) { return x === 'A' ? (tauba ? 'T' : (it[2][0] === 'E' ? 'N' : 'A')) : x; });
+    var h = '';
+    keys.forEach(function (x, k) {
+      var T = FLOWT[x];
+      h += '<div class="frow"><b>' + esc(FLOWN[it[2][k]] + (x === 'A' ? ' · Sure al-Iḫlāṣ' : x === 'N' ? ' · nächste Sure al-Falaq' : x === 'T' ? ' · Sure at-Tauba' : x === 'E' ? ' · Ende von al-Iḫlāṣ' : '')) + '</b>' +
+        '<span class="quran">' + T.ar + '</span><i>' + esc(T.tr) + '</i>' +
+        (T.k ? '<button class="fplay" data-k="' + T.k + '"><span class="play" aria-hidden="true">▶</span> anhören</button>' : '') + '</div>';
+      if (k >= it[3].length) return;
+      var N = FLOWT[keys[k + 1]];
+      if (it[3][k]) {
+        h += '<div class="fstep fpause"><b>Pause</b><span>Hier hältst du an. Beim Anhalten bekommt der letzte Buchstabe ein Sukūn: <span class="quran">' + T.end + '</span> (' + esc(T.endTr) + '). Atme kurz, dann liest du weiter.</span></div>';
+      } else {
+        var nx = keys[k + 1] === 'B' ? 'بِسْمِ' : N.first, nxTr = keys[k + 1] === 'B' ? 'bismillāh' : N.firstTr;
+        var why = x === 'E' ? 'Das Tanwīn von aḥadun liest du weiter. Vor dem ب wird das n zu m (Iqlāb): aḥadum-bismillāh.'
+          : 'Das م am Ende bekommt eine Kasra, und du liest ohne Atempause direkt weiter: ' + T.lastTr + ' ' + nxTr + '.';
+        h += '<div class="fstep fjoin"><b>+ verbinden</b><span>' + esc(why) + '</span><span class="quran">' + T.last + ' ' + nx + '</span></div>';
+      }
+    });
+    if (it[6] === 'x') h += '<div class="fstep fbad"><b>Warum nicht?</b><span>Dann klingt es, als gehöre die Basmala zum Ende der alten Sure. Die Basmala gehört aber zum Anfang der neuen Sure.</span></div>';
+    return h;
+  }
   function introVerse(k, de) {
     var p = k.split(':');
     return '<button class="verse iv" data-k="' + k + '"><span class="play" aria-hidden="true">▶</span><span class="vt quran">' + esc(IV[k]) + ' ﴿' + arnum(p[1]) + '﴾</span>' +
@@ -858,8 +890,8 @@
         else if (it[0] === 'case') h += '<div class="icase ' + it[1] + '"><b>' + esc(it[2]) + '</b><span>' + esc(it[3]) + '</span>' + introVerse(it[4]) + '</div>';
         else if (it[0] === 'flow') {
           h += '<div class="iflow' + (it[6] === 'x' ? ' bad' : '') + '"><b>' + esc(it[1]) + '</b><div class="fl">' + it[2].map(function (x, k) {
-            return '<span class="fb">' + FLOWN[x] + '</span>' + (k < it[3].length ? (it[3][k] ? '<span class="fp">Pause</span>' : '<span class="fj">+</span>') : '');
-          }).join('') + '</div></div>';
+            return '<span class="fb">' + FLOWN[x] + '</span>' + (k < it[3].length ? (it[3][k] ? '<span class="fp">Pause</span>' : '<span class="fj">+ verbinden</span>') : '');
+          }).join('') + '</div><span class="ftip">Antippen: so liest du es</span><div class="fdet" hidden>' + flowDetail(it) + '</div></div>';
         }
       });
       return h + '</section>';
@@ -874,6 +906,14 @@
     return out;
   }
   function bindIntro() {
+    app.querySelectorAll('.iflow').forEach(function (el) {
+      el.onclick = function (ev) {
+        var b = ev.target.closest('.fplay');
+        if (b) { TTS.stop(); var p = b.dataset.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + b.dataset.k, 'Maḥmūd Khalīl al-Ḥuṣarī', b); return; }
+        if (ev.target.closest('.fdet')) return;
+        var d = el.querySelector('.fdet'); d.hidden = !d.hidden; el.classList.toggle('open', !d.hidden);
+      };
+    });
     app.querySelectorAll('.say[data-intro]').forEach(function (el) { el.onclick = function () { say(introSay(+el.dataset.intro), el); }; });
     app.querySelectorAll('.iv').forEach(function (el) {
       el.onclick = function () { TTS.stop(); var p = el.dataset.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + el.dataset.k, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
