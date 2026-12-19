@@ -1038,7 +1038,7 @@
     });
     K.used = used;
     var fs = Ls.filter(function (l) { return l[0] === 'l' && l[1].length; })[0], s0 = fs ? +fs[1][0][0].split(':')[0] : 1;
-    return '<div class="dtop"><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلسُّورَةُ ' + kArNum(s0) + '</span></div><div class="dfr">' + h + '</div>';
+    return '<div class="dtop"><span>اَلسُّورَةُ ' + kArNum(s0) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span></div><div class="dfr">' + h + '</div>';
   }
   // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
   function kFitD() {
@@ -1052,6 +1052,11 @@
     pg.style.fontSize = fs.toFixed(2) + 'px';
     pg.style.width = KZOOM > 1 ? Math.round(avail * KZOOM) + 'px' : '';
     wrap.classList.toggle('zoomed', KZOOM > 1);
+    // Rahmen und Abstände: nachmessen und verkleinern, bis keine Zeile übersteht
+    for (var it = 0; it < 4; it++) {
+      var r = 1; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { if (l.scrollWidth > l.clientWidth) r = Math.min(r, l.clientWidth / l.scrollWidth); });
+      if (r >= 1) break; fs = fs * r * 0.985; pg.style.fontSize = fs.toFixed(2) + 'px';
+    }
   }
   window.addEventListener('resize', function () { if (KDIY) kFitD(); });
   var KDBAS = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ";
@@ -1067,7 +1072,7 @@
     if (window.DIY && window.DIY[set]) return cb(true);
     if (!kdLoading[set]) {
       kdLoading[set] = [];
-      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e1';
+      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e2';
       var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
       sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
       document.head.appendChild(sc);
@@ -1239,7 +1244,7 @@
       (KDIY ? '<button class="kbtn kfont' + (KBOOK ? ' on' : '') + '" id="k-book" aria-pressed="' + KBOOK + '">Wie im Buch</button>' : '') +
       (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
       '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? (KBOOK && window.DIYL && window.DIYL[set] ? kDiyBook(p) : kDiyPage(p)) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
-      '<div class="mno">' + arnum(p) + '</div></div></div>' + kLegend() +
+      '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kLegend() +
       '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
       '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
       '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
