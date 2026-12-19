@@ -692,3 +692,57 @@ html.dark .dpage .mdl::before { background-image: url("data:image/svg+xml,%3Csvg
 .dt.done .dok { opacity: 1; }
 .dt.on, .dt.playing { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
 .dsrc { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+/* ---------- Gebet (gebet/) ---------- */
+.gall { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 20px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); font: 600 17px/1.2 system-ui, sans-serif; cursor: pointer; }
+.gall.sm { min-height: 40px; padding: 6px 14px; font-size: 15px; }
+.gall.on, .gplay.on, .say.on .play { background: var(--ink); color: var(--bg); }
+.gall .play, .gplay .play, .gbtns .play { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-grid; place-items: center; font-size: 9px; }
+.gsec { padding: 14px 0 4px; }
+.gsec h2 { font: 700 15px/1.3 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; }
+.glist li a { padding: 13px 2px; }
+.glist .ar { font-family: KDiy, "Amiri", serif; font-size: 22px; color: var(--ink); }
+@media (max-width: 420px) { .glist .ar { display: none; } }
+.graka { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 16px; }
+.graka td { border-bottom: 1px solid var(--hair); padding: 10px 4px; vertical-align: top; }
+.graka td small { display: block; color: var(--muted); font-size: 14px; }
+.graka td:last-child { text-align: right; }
+.gnote { color: var(--muted); font-size: 16px; margin: 10px 0; }
+.gtip { color: var(--muted); font-size: 15px; text-align: center; }
+.gback { display: inline-block; margin: 16px 0 0; font: 600 15px/1.3 system-ui, sans-serif; text-decoration: none; color: var(--muted); }
+.gtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; }
+.gtop .gback { margin: 0; }
+.grep { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 16px; font: 600 15px/1.2 system-ui, sans-serif; }
+.grep .seg button { min-width: 44px; }
+.gcard { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px 14px 10px; margin: 0 0 18px; background: var(--bg); }
+.gcard.pl { box-shadow: 0 0 0 2px var(--ink); }
+.gch { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.gch b { display: block; font: 700 18px/1.3 system-ui, sans-serif; }
+.gch small { display: block; color: var(--muted); font-size: 14px; }
+.gx { display: inline-block; font-size: 13px; padding: 1px 8px; border: 1.5px solid var(--line); border-radius: 999px; margin-left: 4px; vertical-align: 2px; }
+.gplay { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); font: 600 15px/1 system-ui, sans-serif; cursor: pointer; flex: none; }
+/* Arabisch wie eine Mushaf-Seite: weiß, schlichter doppelter Rahmen */
+.dpage.gbq { max-width: none; margin: 0 0 10px; border: 1.5px solid #111; outline: 1px solid #9a9a9a; outline-offset: -5px; padding: .45em .8em .35em; font-size: calc(30px * var(--as, 1)); background: #fff; color: #111; }
+.dpage.gbq .dtx { line-height: 2.1; }
+.dpage.gbq .gl { text-align: center; text-align-last: center; margin: 0; }
+.dpage.gbq .gw { cursor: pointer; border-radius: .2em; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+.dpage.gbq .gw.pl { background: #e8e8e8; }
+.dpage.gbq .gbh { text-align: center; font-size: .72em; border: 1px solid #9a9a9a; border-radius: 6px; padding: .05em .4em; margin: .2em auto .3em; max-width: 12em; }
+.dpage.gbq .gbb { text-align: center; line-height: 2; }
+html.dark .dpage.gbq { background: #000; color: #fff; border-color: #fff; outline-color: #666; }
+html.dark .dpage.gbq .gw.pl { background: #333; }
+@media (max-width: 480px) { .dpage.gbq { font-size: calc(26px * var(--as, 1)); padding: .4em .55em .3em; } }
+.glat { font-style: italic; margin: 6px 0 4px; font-size: 17px; }
+.gde { color: var(--muted); margin: 0 0 6px; font-size: 16px; }
+.gstep { padding-top: 6px; }
+.gstep h1 { font-size: 26px; margin: 0 0 8px; text-align: center; }
+.gpos { text-align: center; font: 600 13px/1.3 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.gdo { margin: 0 0 12px; padding-left: 22px; }
+.gdo li { margin: 0 0 6px; }
+.gbtns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.gpick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 16px; }
+.gpick button { min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); font: 500 15px/1 system-ui, sans-serif; cursor: pointer; }
+.gpick button.on { background: var(--ink); color: var(--bg); }
+.gend { border: 1.5px solid var(--line); border-radius: var(--r); padding: 14px; text-align: center; margin: 10px 0 20px; }
+.gpl { z-index: 12; }
+.stepmode .gpl { bottom: calc(71px + env(safe-area-inset-bottom)); }
