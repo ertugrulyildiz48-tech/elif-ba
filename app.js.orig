@@ -1,0 +1,1569 @@
+(function () {
+  'use strict';
+  var D = window.ELIFBA, app = document.getElementById('app');
+  var IMG = window.ELIFBA_IMG || {};
+  var AYAH = 'https://everyayah.com/data/Husary_128kbps/';
+  var SURAH = 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/';
+  var LETTER = 'https://www.islamcan.com/learn-arabic/arabic-alphabets/';
+  var CLIP = 'https://download.quranicaudio.com/qdc/khalil_al_husary/murattal/';
+
+  var SN = 'Al-Fātiḥa|Al-Baqara|Āl ʿImrān|An-Nisāʾ|Al-Māʾida|Al-Anʿām|Al-Aʿrāf|Al-Anfāl|At-Tauba|Yūnus|Hūd|Yūsuf|Ar-Raʿd|Ibrāhīm|Al-Ḥidschr|An-Naḥl|Al-Isrāʾ|Al-Kahf|Maryam|Ṭā-Hā|Al-Anbiyāʾ|Al-Ḥadsch|Al-Muʾminūn|An-Nūr|Al-Furqān|Asch-Schuʿarāʾ|An-Naml|Al-Qaṣaṣ|Al-ʿAnkabūt|Ar-Rūm|Luqmān|As-Sadschda|Al-Aḥzāb|Sabaʾ|Fāṭir|Yā-Sīn|Aṣ-Ṣāffāt|Ṣād|Az-Zumar|Ghāfir|Fuṣṣilat|Asch-Schūrā|Az-Zuchruf|Ad-Duchān|Al-Dschāthiya|Al-Aḥqāf|Muḥammad|Al-Fatḥ|Al-Ḥudschurāt|Qāf|Adh-Dhāriyāt|Aṭ-Ṭūr|An-Nadschm|Al-Qamar|Ar-Raḥmān|Al-Wāqiʿa|Al-Ḥadīd|Al-Mudschādala|Al-Ḥaschr|Al-Mumtaḥana|Aṣ-Ṣaff|Al-Dschumuʿa|Al-Munāfiqūn|At-Taghābun|Aṭ-Ṭalāq|At-Taḥrīm|Al-Mulk|Al-Qalam|Al-Ḥāqqa|Al-Maʿāridsch|Nūḥ|Al-Dschinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyāma|Al-Insān|Al-Mursalāt|An-Nabaʾ|An-Nāziʿāt|ʿAbasa|At-Takwīr|Al-Infiṭār|Al-Muṭaffifīn|Al-Inschiqāq|Al-Burūdsch|Aṭ-Ṭāriq|Al-Aʿlā|Al-Ghāschiya|Al-Fadschr|Al-Balad|Asch-Schams|Al-Lail|Aḍ-Ḍuḥā|Asch-Scharḥ|At-Tīn|Al-ʿAlaq|Al-Qadr|Al-Bayyina|Az-Zalzala|Al-ʿĀdiyāt|Al-Qāriʿa|At-Takāthur|Al-ʿAṣr|Al-Humaza|Al-Fīl|Quraisch|Al-Māʿūn|Al-Kauthar|Al-Kāfirūn|An-Naṣr|Al-Masad|Al-Ichlāṣ|Al-Falaq|An-Nās'.split('|');
+  function sname(n) { return SN[n - 1] || ('Sure ' + n); }
+  function arnum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var LES = null;
+  function pad(n, l) { n = String(n); while (n.length < l) n = '0' + n; return n; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function src(p) { return IMG[p] || p; }
+
+  /* Regelkürzel und Regelnamen im Text in ihrer Heft-Farbe */
+  var ruleRe = null, ruleOf = {};
+  (function () {
+    var keys = [];
+    Object.keys(D.rules).forEach(function (k) {
+      var r = D.rules[k]; ruleOf[esc(k)] = r.color; keys.push(esc(k));
+      if (r.name && r.name.length > 4) { ruleOf[esc(r.name)] = r.color; keys.push(esc(r.name)); }
+    });
+    keys.sort(function (a, b) { return b.length - a.length; });
+    ruleRe = new RegExp('(' + keys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'g');
+  })();
+  function txt(s) {
+    return esc(s).replace(ruleRe, function (m) { return '<b class="rk" style="--c:' + ruleOf[m] + '">' + m + '</b>'; })
+      .replace(/([؀-ۿﹰ-﻿][؀-ۿﹰ-﻿\s]*[؀-ۿﹰ-﻿]|[؀-ۿ])/g, '<span class="ar">$1</span>');
+  }
+
+  /* ---------- Fortschritt (nur auf diesem Gerät) ---------- */
+  var KEY = 'elifba-done';
+  function getDone() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+  function setDone(id, v) { var d = getDone(); if (v) d[id] = 1; else delete d[id]; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+
+  /* ---------- Audio ---------- */
+  var audio = new Audio(), current = null, rate = +(store('elifba-rate') || 1) || 1, queue = [], onStep = null, loopPref = store('elifba-loop') === '1';
+  audio.preload = 'none';
+  var pl = document.getElementById('player'), plT = document.getElementById('pl-title'), plS = document.getElementById('pl-sub'),
+      plBtn = document.getElementById('pl-toggle'), plSpeed = document.getElementById('pl-speed'), plLoop = document.getElementById('pl-loop');
+  function mark(el, on) { if (el) el.classList.toggle('on', on); }
+  function play(urls, title, subtitle, el) {
+    if (current === el && !audio.paused) { audio.pause(); return; }
+    mark(current, false); current = el;
+    queue = urls.slice(1); onStep = null; audio.loop = loopPref && urls.length === 1; clip = null;
+    audio.src = urls[0]; audio.playbackRate = rate;
+    audio.play().catch(function () { plS.textContent = 'Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.'; });
+    plT.textContent = title; plS.textContent = subtitle; pl.hidden = false; mark(el, true);
+  }
+  audio.addEventListener('play', function () { plBtn.textContent = '❚❚'; plBtn.setAttribute('aria-label', 'Pause'); mark(current, true); });
+  audio.addEventListener('pause', function () { plBtn.textContent = '▶'; plBtn.setAttribute('aria-label', 'Abspielen'); mark(current, false); });
+  audio.addEventListener('ended', function () {
+    if (queue.length) { audio.src = queue.shift(); audio.playbackRate = rate; audio.play(); if (onStep) onStep(queue.length); return; }
+    mark(current, false); if (onStep) onStep(-1);
+  });
+  plBtn.onclick = function () { if (audio.paused) audio.play(); else audio.pause(); };
+  function showRate() { audio.playbackRate = rate; plSpeed.textContent = (rate === 1 ? '1' : rate === 0.75 ? '¾' : '½') + '×'; plSpeed.classList.toggle('on', rate !== 1); plLoop.classList.toggle('on', loopPref); }
+  function setRate(r) { rate = r; store('elifba-rate', String(r)); showRate(); }
+  function setLoop(v) { loopPref = v; audio.loop = v && !queue.length; store('elifba-loop', v ? '1' : '0'); showRate(); }
+  plSpeed.onclick = function () { setRate(rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1); };
+  plLoop.onclick = function () { setLoop(!loopPref); };
+  showRate();
+  function ayahUrl(s, a) { return AYAH + pad(s, 3) + pad(a, 3) + '.mp3'; }
+
+  /* Jede Karte hat beim Bauen geprüft bekommen, welche Aufnahme genau zu ihrem Text passt (ex.aud).
+     Ohne geprüfte Zuordnung wird nichts abgespielt. */
+  function playCard(ex, el) {
+    var a = ex.aud; if (!a) return;
+    var k = a.k.split(':'), ref = sname(+k[0]) + ' ' + a.k;
+    // Nur al-Ḥuṣarī: Wörter werden genau aus seiner Surenaufnahme ausgeschnitten (Wortzeiten von quran.com).
+    // Ohne Wortzeit bleibt die Karte stumm. Ganzer Vers nur bei Verskarten.
+    if (a.t === 'w' && a.c) playClip(CLIP + (+k[0]) + '.mp3', a.c[0], a.c[1], ref, (a.u.length === 1 ? 'Genau dieses Wort' : 'Genau diese Wörter') + ' · Maḥmūd Khalīl al-Ḥuṣarī', el);
+    else if (a.t === 'w') return;
+    else play([ayahUrl(+k[0], +k[1])], ref, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el);
+  }
+  /* Ausschnitt aus einer Surenaufnahme: Start und Ende in Millisekunden */
+  var clip = null;
+  function playClip(url, a, b, title, sub, el) {
+    if (current === el && !audio.paused) { audio.pause(); return; }
+    var s0 = Math.max(0, a - 40) / 1000, s1 = (b + 120) / 1000;
+    play([url + '#t=' + s0.toFixed(2) + ',' + s1.toFixed(2)], title, sub, el);
+    audio.loop = false; clip = { a: s0, b: s1 };
+    var seek = function () { if (clip && Math.abs(audio.currentTime - clip.a) > 0.3) audio.currentTime = clip.a; };
+    audio.addEventListener('loadedmetadata', seek, { once: true });
+  }
+  audio.addEventListener('timeupdate', function () {
+    if (!clip || audio.currentTime < clip.b) return;
+    if (loopPref) { audio.currentTime = clip.a; return; }
+    audio.pause(); mark(current, false);
+  });
+  audio.addEventListener('emptied', function () { if (clip && audio.src.indexOf('#t=') < 0) clip = null; });
+
+  /* ---------- Bausteine ---------- */
+  function chips(rules) {
+    if (!rules || !rules.length) return '';
+    return '<div class="chips">' + rules.map(function (k) {
+      var r = D.rules[k]; return '<span class="chip" style="--c:' + r.color + '"><b>' + esc(k) + '</b>' + esc(r.name) + '</span>';
+    }).join('') + '</div>';
+  }
+  function cardFs(ex, kind) { return ex.fs >= 12 ? ex.fs : (kind === 'u' ? 19 : 24); }
+  function cardHtml(ex, i, kind) {
+    var key = (ex.aud && ex.aud.k) || (ex.s + ':' + ex.a), title = sname(+key.split(':')[0]) + ' ' + key, has = !!ex.aud;
+    var em = (ex.w / (cardFs(ex, kind) * 4.1667)).toFixed(2);
+    return '<button class="card' + (has ? '' : ' still') + '" data-k="' + kind + '" data-i="' + i + '"' + (ex.img2 ? ' data-two="1"' : '') + (has ? ' aria-label="' + esc(title) + ' anhören"' : ' aria-label="' + esc(title) + '" disabled') + '>' +
+      (has ? '<span class="play" aria-hidden="true">▶</span>' : '') +
+      '<span class="cl">' + (ex.vm ? '<span class="vn" aria-hidden="true">' + arnum(key.split(':')[1]) + '</span>' : '') +
+      '<img src="' + src(ex.img) + '" width="' + ex.w + '" height="' + ex.h + '" alt="' + esc(title) + '" style="width:calc(' + em + ' * var(--apx))"></span>' +
+      (kind === 'u' ? '<span class="ref">' + esc(title) + '</span>' : '') + '</button>';
+  }
+  /* Lange Verse: in einer Reihe, wenn der Platz reicht, sonst die Fassung in zwei Zeilen. Das Verszeichen bleibt immer am Versende. */
+  function fitCards() {
+    if (!LES) return;
+    var apx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--apx')) || 28;
+    [].forEach.call(app.querySelectorAll('.card[data-two]'), function (el) {
+      var cl = el.querySelector('.cl'); if (!cl || !cl.clientWidth) return;
+      var kind = el.dataset.k, ex = (kind === 'u' ? LES.practice : LES.examples)[+el.dataset.i], im = el.querySelector('img'), vn = el.querySelector('.vn');
+      var unit = cardFs(ex, kind) * 4.1667, avail = cl.clientWidth - (vn ? vn.offsetWidth + 12 : 0);
+      var st = ex.w / unit * apx <= avail + 1 ? '1' : '2';
+      if (el.dataset.st === st) return; el.dataset.st = st;
+      var one = st === '1', w = one ? ex.w : ex.w2, h = one ? ex.h : ex.h2;
+      im.src = src(one ? ex.img : ex.img2); im.width = w; im.height = h; im.style.width = 'calc(' + (w / unit).toFixed(2) + ' * var(--apx))';
+      el.classList.toggle('two', !one);
+      if (vn) vn.style.marginBottom = one ? '' : 'calc(' + Math.max(0, ex.h2 / Math.max(2, Math.round(ex.h2 / ex.h)) / unit / 2 - 0.5).toFixed(2) + ' * var(--apx))';
+    });
+  }
+  window.addEventListener('resize', fitCards);
+  function bindCards(L) {
+    app.querySelectorAll('.card[data-k]').forEach(function (el) {
+      el.onclick = function () { playCard((el.dataset.k === 'u' ? L.practice : L.examples)[+el.dataset.i], el); };
+    });
+  }
+
+  /* ---------- Buchstaben und Makhārij (Lektion 1) ---------- */
+  var LETTER_MP3 = {'ا':'001-alif','ب':'ba','ت':'003-taa','ث':'004-tha','ج':'005-jeem','ح':'006-haa','خ':'007-khaa','د':'008-dal','ذ':'009-dhal','ر':'010-raa','ز':'011-jaa','س':'012-seen','ش':'013-sheen','ص':'014-saad','ض':'015-dhaad','ط':'016-toa','ظ':'017-dhaa','ع':'018-ain','غ':'019-ghain','ف':'020-faa','ق':'021-qaaf','ك':'022-kaaf','ل':'023-laam','م':'024-meem','ن':'025-noon','و':'026-waw','ه':'027-ha','ء':'028-hamza','ي':'029-yaa'};
+  var REGION_LETTERS = { hohlraum: 'ا و ي', kehle: 'ء ه ع ح غ خ', zunge: 'ق ك ج ش ي ض ل ن ر ط د ت ظ ذ ث ص ز س', lippen: 'ف ب م و', nase: 'ن م' };
+  var REGION_ORDER = ['kehle', 'zunge', 'lippen', 'nase', 'hohlraum'];
+  function letterInfo(ch) { for (var i = 0; i < D.letters.length; i++) if (D.letters[i][0] === ch) return D.letters[i]; return null; }
+  function tilesFor(L, ch) {
+    var out = [];
+    (L.sections || []).forEach(function (s) { s.parts.forEach(function (p) { (p.tiles || []).forEach(function (t) { if (t.letters.indexOf(ch) > -1) out.push(t); }); }); });
+    return out;
+  }
+  function headImage(L) {
+    var best = null;
+    (L.sections || []).forEach(function (s) { if (s.page === 14) s.parts.forEach(function (p) { if (p.img && (!best || p.h > best.h)) best = p; }); });
+    return best;
+  }
+  function lettersBlock(L) {
+    var head = headImage(L);
+    var heavy = D.heavy.split(' ');
+    var grid = D.letters.map(function (l) {
+      return '<button class="letter' + (heavy.indexOf(l[0]) > -1 ? ' heavy' : '') + '" data-ch="' + l[0] + '" style="--c:' + D.areas[l[3]].color + '">' +
+        '<span class="ar">' + l[0] + '</span><span class="nm">' + esc(l[1]) + '</span></button>';
+    }).join('');
+    var legend = REGION_ORDER.map(function (k) { var a = D.areas[k]; return '<button class="mleg" data-area="' + k + '" style="--c:' + a.color + '"><i></i>' + esc(a.name.replace('Mund- und Rachenraum', 'Hohlraum')) + '</button>'; }).join('');
+    return '<section id="buchstaben"><h2>Woher kommen die Buchstaben?</h2>' +
+      '<p class="hint">Tipp auf einen Buchstaben oder auf eine Stelle im Bild. Die Stelle leuchtet auf, und du hörst den Buchstaben.</p>' +
+      '<div class="mstick">' + (head ? makHead(head) : '') + '<div class="mlegs">' + legend + '</div><div class="ldetail" id="ldetail" hidden></div></div>' +
+      '<div class="letters">' + grid + '</div>' +
+      '<p class="hint">Fett: die dicken Buchstaben (خ ص ض غ ط ق ظ). Aufnahmen der Buchstaben: IslamCan.com.</p></section>';
+  }
+  /* Austrittsorte im Heftbild (Koordinaten im Originalbild 1100×1273): Punkt, Beschriftungsfeld, Buchstaben */
+  var MAK = {
+    nase: { p: [517, 607], r: [895, 465, 205, 55], ch: 'ن م', a: 'nase' },
+    d: { p: [456, 702], r: [895, 540, 205, 45], ch: 'ض', a: 'zunge' },
+    jsy: { p: [499, 699], r: [895, 605, 205, 50], ch: 'ج ش ي', a: 'zunge' },
+    k: { p: [570, 699], r: [895, 675, 205, 45], ch: 'ك', a: 'zunge' },
+    q: { p: [620, 716], r: [895, 740, 205, 50], ch: 'ق', a: 'zunge' },
+    gh: { p: [698, 743], r: [895, 815, 205, 40], ch: 'غ خ', a: 'kehle' },
+    ah: { p: [713, 861], r: [895, 880, 205, 45], ch: 'ع ح', a: 'kehle' },
+    hz: { p: [662, 1015], r: [895, 1010, 205, 45], ch: 'ء ه', a: 'kehle' },
+    mad: { p: [598, 733], r: [895, 1075, 205, 50], ch: 'ا و ي', a: 'hohlraum', path: 'M385 737 Q490 722 590 730 T680 770 Q695 840 690 915 T675 985' },
+    l: { p: [415, 694], r: [0, 475, 300, 65], ch: 'ل', a: 'zunge' },
+    r: { p: [399, 694], r: [0, 550, 300, 50], ch: 'ر', a: 'zunge' },
+    n: { p: [384, 694], r: [0, 615, 300, 50], ch: 'ن', a: 'zunge' },
+    td: { p: [369, 698], r: [0, 680, 300, 45], ch: 'ت ط د', a: 'zunge' },
+    tz: { p: [357, 744], r: [0, 740, 300, 55], ch: 'ث ذ ظ', a: 'zunge' },
+    zs: { p: [368, 759], r: [0, 810, 300, 50], ch: 'ز س ص', a: 'zunge' },
+    f: { p: [342, 749], r: [0, 875, 300, 50], ch: 'ف', a: 'lippen' },
+    bmw: { p: [319, 753], r: [0, 940, 300, 50], ch: 'ب م و', a: 'lippen' }
+  };
+  function makKey(ch) { var o = null; for (var k in MAK) if (k !== 'nase' && k !== 'mad' && MAK[k].ch.split(' ').indexOf(ch) > -1) o = o || k; return o || (ch === 'ا' ? 'mad' : null); }
+  function makHead(head) {
+    var g = Object.keys(MAK).map(function (k) {
+      var m = MAK[k], c = D.areas[m.a].color;
+      return '<g class="mk-s" data-mk="' + k + '" style="--c:' + c + '">' + (m.path ? '<path class="mglow" d="' + m.path + '"/>' : '') +
+        '<circle class="mglow" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="30"/><circle class="mring" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="15"/>' +
+        '<rect class="mlab" x="' + m.r[0] + '" y="' + m.r[1] + '" width="' + m.r[2] + '" height="' + m.r[3] + '" rx="10"/>' +
+        '<circle class="mhit" cx="' + m.p[0] + '" cy="' + m.p[1] + '" r="22"/></g>';
+    }).join('');
+    return '<div class="mhead"><svg viewBox="0 395 1100 830" role="img" aria-label="Kopf im Schnitt mit den Austrittsorten"><image href="' + src(head.img) + '" x="0" y="0" width="1100" height="1273"/>' + g + '</svg></div>';
+  }
+  function makGlow(keys) {
+    app.querySelectorAll('.mk-s').forEach(function (g) { g.classList.toggle('on', keys.indexOf(g.dataset.mk) > -1); });
+  }
+  function showLetter(L, ch, el) {
+    var l = letterInfo(ch), det = document.getElementById('ldetail');
+    if (!l) return;
+    var a = D.areas[l[3]], k = makKey(ch);
+    makGlow(k ? [k] : []);
+    det.hidden = false;
+    det.style.setProperty('--c', a.color);
+    det.innerHTML = '<span class="ar big">' + ch + '</span><div><b>' + esc(l[1]) + '</b> <span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>' + txt(l[2]) + '</p></div>';
+    var f = LETTER_MP3[ch];
+    if (f) play([LETTER + f + '.mp3'], l[1], 'Aufnahme: IslamCan.com', el);
+  }
+  function bindLetters(L) {
+    function sel(ch) { app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', x.dataset.ch === ch); }); }
+    app.querySelectorAll('.letter[data-ch]').forEach(function (el) {
+      el.onclick = function () { sel(el.dataset.ch); showLetter(L, el.dataset.ch, el); };
+    });
+    app.querySelectorAll('.mk-s').forEach(function (g) {
+      g.addEventListener('click', function () {
+        var m = MAK[g.dataset.mk], chs = m.ch.split(' '), det = document.getElementById('ldetail');
+        makGlow([g.dataset.mk]);
+        app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', chs.indexOf(x.dataset.ch) > -1); });
+        var a = D.areas[m.a];
+        det.hidden = false; det.style.setProperty('--c', a.color);
+        det.innerHTML = '<div class="mlist">' + chs.map(function (c) { return '<button class="rlet" data-c="' + c + '" style="color:' + a.color + '">' + c + '</button>'; }).join('') + '</div><div><span class="tag" style="--c:' + a.color + '">' + esc(a.name) + '</span><p>Tipp auf einen Buchstaben zum Anhören.</p></div>';
+        det.querySelectorAll('.rlet').forEach(function (b) { b.onclick = function () { showLetter(L, b.dataset.c, b); sel(b.dataset.c); }; });
+        if (chs.length === 1 || g.dataset.mk === 'mad') { var c0 = g.dataset.mk === 'mad' ? 'ا' : chs[0]; var f = LETTER_MP3[c0]; if (f) play([LETTER + f + '.mp3'], letterInfo(c0)[1], 'Aufnahme: IslamCan.com', null); }
+      });
+    });
+    app.querySelectorAll('.mleg').forEach(function (b) {
+      b.onclick = function () {
+        var keys = Object.keys(MAK).filter(function (k) { return MAK[k].a === b.dataset.area; });
+        makGlow(keys); var a = D.areas[b.dataset.area], det = document.getElementById('ldetail');
+        det.hidden = false; det.style.setProperty('--c', a.color);
+        det.innerHTML = '<div><b>' + esc(a.name) + '</b> <span class="ar">' + a.ar + '</span><p>' + txt(a.text) + '</p></div>';
+        app.querySelectorAll('.letter').forEach(function (x) { x.classList.toggle('sel', D.letters.some(function (l) { return l[0] === x.dataset.ch && l[3] === b.dataset.area; })); });
+      };
+    });
+  }
+  var SURAH_AR = { 105: 'سُورَةُ الْفِيلِ', 106: 'سُورَةُ قُرَيْشٍ', 107: 'سُورَةُ الْمَاعُونِ', 108: 'سُورَةُ الْكَوْثَرِ', 109: 'سُورَةُ الْكَافِرُونَ',
+    110: 'سُورَةُ النَّصْرِ', 111: 'سُورَةُ الْمَسَدِ', 112: 'سُورَةُ الْإِخْلَاصِ', 113: 'سُورَةُ الْفَلَقِ', 114: 'سُورَةُ النَّاسِ' };
+  function surahBlock() {
+    return '<section id="suren"><h2>Die letzten zehn Suren · anhören</h2><p class="hint">Tipp auf eine Sure, dann hörst du sie ganz (al-Ḥuṣarī). Den Text findest du weiter unten bei den Heftseiten.</p><div class="surahs">' +
+      D.surahs.map(function (s, i) {
+        return '<button class="surah" data-i="' + i + '"><span class="n">' + s[0] + '</span><span class="sn"><b>' + esc(s[1]) + '</b><small>Heft S. ' + s[2] + '</small></span><span class="play" aria-hidden="true">▶</span></button>';
+      }).join('') + '</div></section>';
+  }
+  function mushafPart(img) {
+    var found = null;
+    (D.lessons || []).forEach(function (L) { (L.sections || []).forEach(function (s) { s.parts.forEach(function (p) { if (p.img === img) found = p; }); }); });
+    return found;
+  }
+  function bindMushaf() {
+    app.querySelectorAll('.surah-play[data-m]').forEach(function (el) {
+      el.onclick = function () {
+        var p = mushafPart(el.dataset.m), urls = [];
+        if (p.ganz) urls = [SURAH + pad(p.mushaf, 3) + '.mp3'];
+        else for (var v = p.von; v <= p.bis; v++) urls.push(ayahUrl(p.mushaf, v));
+        play(urls, sname(p.mushaf) + (p.ganz ? '' : ' ' + p.mushaf + ':' + p.von + '–' + p.bis), (p.ganz ? 'Ganze Sure' : 'Vers für Vers') + ' · Maḥmūd Khalīl al-Ḥuṣarī', el);
+      };
+    });
+    app.querySelectorAll('.vmark').forEach(function (el) {
+      el.onclick = function () { var p = mushafPart(el.dataset.m), v = +el.dataset.v; play([ayahUrl(p.mushaf, v)], sname(p.mushaf) + ' ' + p.mushaf + ':' + v, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
+    });
+  }
+  function bindSurahs() {
+    bindMushaf();
+    app.querySelectorAll('.surah, .surah-play:not([data-m])').forEach(function (el) {
+      el.onclick = function () { var s = D.surahs[+el.dataset.i]; play([SURAH + pad(s[0], 3) + '.mp3'], 'Sure ' + s[1], 'Ganze Sure · Maḥmūd Khalīl al-Ḥuṣarī', el); };
+    });
+  }
+
+  /* ---------- Hörstellen ohne Karte im Heft (Sakta, Imāla …) ---------- */
+  function versesBlock(L) {
+    if (!L.audio_verses || !L.audio_verses.length) return '';
+    return '<section id="hoeren"><h2>Hören · die Stellen im Qur’ān</h2><div class="verses">' + L.audio_verses.map(function (v, i) {
+      return '<button class="verse" data-i="' + i + '"><span class="play" aria-hidden="true">▶</span><span class="vt quran">' + esc(v.text) + ' ﴿' + v.k.split(':')[1].replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }) + '﴾</span><small>' + esc(sname(+v.k.split(':')[0])) + ' ' + v.k + '</small></button>';
+    }).join('') + '</div></section>';
+  }
+  function bindVerses(L) {
+    app.querySelectorAll('.verse').forEach(function (el) {
+      el.onclick = function () { var v = L.audio_verses[+el.dataset.i], p = v.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + v.k, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
+    });
+  }
+
+  /* ---------- Markier-Aufgaben: Farbe wählen, Buchstaben antippen, korrigieren ----------
+     Text: Tanzil Uthmani. Lösung: Tajwīd-Stellen aus cpfair/quran-tajweed (CC BY 4.0), beim Bauen gegen die Zählung im Heft geprüft. */
+  var MK_RULES = { 'M.T.': ['madd_2'], 'M.Mut.': ['madd_muttasil'], 'M.Mun.': ['madd_munfasil'], 'M.Lazım': ['madd_6'], 'İ.M.Günne': ['idghaam_ghunnah'], 'İ.B.Günne': ['idghaam_no_ghunnah'],
+    'İklab': ['iqlab'], 'İhfa': ['ikhfa'], 'Dudak İ.': ['ikhfa_shafawi'], 'İ.Misl.': ['idghaam_shafawi'], 'İ.Mütec.': ['idghaam_mutajanisayn'], 'İ.Mütek.': ['idghaam_mutaqaribayn'], 'Kalkale': ['qalqalah'] };
+  var MK_COMB = /[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿ]/;
+  var MK_BAS = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064e\u0647\u0650 \u0671\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650 ';
+  function mkFor(L, page) { return (D.mark || []).filter(function (e) { return e.l === L.id && e.page === page; })[0] || null; }
+  function mkGroups(L) {
+    var known = {}, groups = [], byColor = {};
+    D.lessons.forEach(function (X) { if (X.id <= L.id) (X.rules || []).forEach(function (k) { known[k] = 1; }); });
+    Object.keys(known).forEach(function (k) {
+      var r = D.rules[k]; if (!r || !MK_RULES[k]) return;
+      var g = byColor[r.color]; if (!g) { g = byColor[r.color] = { color: r.color, keys: [], rules: [] }; groups.push(g); }
+      g.keys.push(k); g.rules = g.rules.concat(MK_RULES[k]);
+    });
+    var unchecked = Object.keys(known).filter(function (k) { return D.rules[k] && !MK_RULES[k]; });
+    return { groups: groups, unchecked: unchecked };
+  }
+  function mkUnits(t) {
+    var u = [];
+    for (var i = 0; i < t.length; i++) {
+      var ch = t[i];
+      if (MK_COMB.test(ch) && u.length && u[u.length - 1].sp === false) { u[u.length - 1].t += ch; u[u.length - 1].b = i + 1; continue; }
+      u.push({ t: ch, a: i, b: i + 1, sp: ch === ' ' });
+    }
+    return u;
+  }
+  function mkHtml(E, L, sec) {
+    var G = mkGroups(L);
+    var h = '<div class="mk" data-mk="' + E.l + '-' + E.page + '"><div class="mk-h"><b>Selbst markieren</b><span>' + esc(sname(E.s)) + ' ' + E.s + ':' + E.a + (E.b > E.a ? '–' + E.b : '') + '</span></div>' +
+      '<p class="hint">1. Farbe antippen. 2. Buchstaben antippen, die zu dieser Regel gehören (nochmal tippen nimmt die Farbe weg). 3. „Korrigieren“.</p>' +
+      '<div class="mk-leg">' + G.groups.map(function (g, i) { return '<button class="mk-c" data-g="' + i + '" style="--c:' + g.color + '"><i></i>' + g.keys.map(esc).join(' · ') + '</button>'; }).join('') +
+      '<button class="mk-c mk-er" data-g="-1"><i></i>Radierer</button></div>' +
+      (G.unchecked.length ? '<p class="mk-note">' + G.unchecked.map(function (k) { return esc(D.rules[k].name); }).join(', ') + ': kannst du hier nicht markieren, die prüft die App nicht.</p>' : '') +
+      '<div class="mk-t quran" dir="rtl">' + E.v.map(function (v, vi) {
+        var bas = (v[0] === 1 && E.s !== 1 && v[1].indexOf(MK_BAS) === 0) ? MK_BAS.length : 0, inB = false;
+        return mkUnits(v[1]).map(function (u, ui) {
+          var o = '';
+          if (bas && ui === 0) { o = '<span class="mk-bas">'; inB = true; }
+          if (inB && u.a >= bas) { o += '</span>'; inB = false; }
+          return o + (u.sp ? ' ' : '<span class="u" data-v="' + vi + '" data-u="' + ui + '">' + u.t + '</span>');
+        }).join('') + (inB ? '</span>' : '') + ' <span class="mk-n">﴿' + arnum(v[0]) + '﴾</span> ';
+      }).join('') + '</div>' +
+      '<div class="mk-b"><button class="mk-go">Korrigieren</button><button class="mk-sol" hidden>Lösung zeigen</button><button class="mk-clr">Alles löschen</button></div><div class="mk-res" aria-live="polite"></div></div>';
+    return h;
+  }
+  function mkBind(L) {
+    [].forEach.call(app.querySelectorAll('.mk'), function (box) {
+      var id = box.dataset.mk.split('-'), sec = null, E = (D.mark || []).filter(function (e) { return e.l === +id[0] && e.page === +id[1]; })[0];
+      if (!E) return;
+      var G = mkGroups(L).groups, cur = 0, key = 'elifba-mk-' + box.dataset.mk, marks = {};
+      try { marks = JSON.parse(store(key) || '{}') || {}; } catch (e) { marks = {}; }
+      var U = E.v.map(function (v) { return mkUnits(v[1]); });
+      function paint() {
+        [].forEach.call(box.querySelectorAll('.u'), function (s) {
+          var g = marks[s.dataset.v + ':' + s.dataset.u];
+          if (g !== undefined && G[g]) { s.style.setProperty('--c', G[g].color); s.classList.add('on'); } else { s.classList.remove('on'); s.style.removeProperty('--c'); }
+        });
+        [].forEach.call(box.querySelectorAll('.mk-c'), function (b) { b.classList.toggle('sel', +b.dataset.g === cur); });
+      }
+      function clearCheck() { [].forEach.call(box.querySelectorAll('.u.bad, .u.miss'), function (s) { s.classList.remove('bad', 'miss'); }); box.querySelector('.mk-res').textContent = ''; box.querySelector('.mk-sol').hidden = true; }
+      // Lösung: welche Buchstaben gehören zu welcher Gruppe (Madd: auch der Buchstabe davor zählt)
+      function sol() {
+        var occ = [];
+        E.v.forEach(function (v, vi) {
+          v[2].forEach(function (an) {
+            var gi = -1; G.forEach(function (g, i) { if (g.rules.indexOf(an[2]) > -1) gi = i; }); if (gi < 0) return;
+            var us = []; U[vi].forEach(function (u, ui) { if (!u.sp && u.a < an[1] && u.b > an[0]) us.push(ui); });
+            if (/^madd/.test(an[2]) && us.length) { var p = us[0] - 1; if (p >= 0 && !U[vi][p].sp) us.unshift(p); }
+            // Toleranz: ein Buchstabe daneben im selben Wort zählt auch (verbundene Schrift ist schwer genau zu treffen)
+            var near = us.slice(); if (us.length) { var lo = us[0] - 1, hi = us[us.length - 1] + 1; if (lo >= 0 && !U[vi][lo].sp) near.push(lo); if (hi < U[vi].length && !U[vi][hi].sp) near.push(hi); }
+            occ.push({ g: gi, v: vi, us: us, near: near });
+          });
+        });
+        return occ;
+      }
+      box.onclick = function (ev) {
+        var c = ev.target.closest('.mk-c'); if (c) { cur = +c.dataset.g; paint(); return; }
+        var s = ev.target.closest('.u');
+        if (s) {
+          var k = s.dataset.v + ':' + s.dataset.u;
+          if (cur < 0 || marks[k] === cur) delete marks[k]; else marks[k] = cur;
+          store(key, JSON.stringify(marks)); clearCheck(); paint(); return;
+        }
+        if (ev.target.closest('.mk-clr')) { marks = {}; store(key, '{}'); clearCheck(); paint(); return; }
+        if (ev.target.closest('.mk-go')) {
+          clearCheck();
+          var occ = sol(), ok = {}, wrong = 0;
+          occ.forEach(function (o) { o.near.forEach(function (ui) { ok[o.v + ':' + ui + ':' + o.g] = 1; }); });
+          Object.keys(marks).forEach(function (k) {
+            if (!ok[k + ':' + marks[k]]) { wrong++; var p = k.split(':'), el = box.querySelector('.u[data-v="' + p[0] + '"][data-u="' + p[1] + '"]'); if (el) el.classList.add('bad'); }
+          });
+          var used = {}; Object.keys(marks).forEach(function (k) { used[marks[k]] = 1; });
+          var own = {}; (L.rules || []).forEach(function (k) { G.forEach(function (g, i) { if (g.keys.indexOf(k) > -1) own[i] = 1; }); });
+          var lines = [];
+          G.forEach(function (g, i) {
+            if (!used[i] && !own[i]) return;
+            var all = occ.filter(function (o) { return o.g === i; }), found = all.filter(function (o) { return o.near.some(function (ui) { return marks[o.v + ':' + ui] === i; }); });
+            found.forEach(function (o) { o.found = true; });
+            lines.push(g.keys.join(' · ') + ': ' + found.length + ' von ' + all.length + ' gefunden');
+          });
+          occ = occ.filter(function (o) { return used[o.g] || own[o.g]; });
+          var r = box.querySelector('.mk-res');
+          r.innerHTML = (wrong ? '<b class="bad">' + wrong + (wrong === 1 ? ' Buchstabe ist' : ' Buchstaben sind') + ' falsch markiert (rot umkreist).</b>' : (Object.keys(marks).length ? '<b class="good">Keine falsche Markierung.</b>' : '')) +
+            lines.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+          box.querySelector('.mk-sol').hidden = !occ.some(function (o) { return !o.found; });
+          var sb = box.querySelector('.mk-sol'); sb.onclick = function (e2) { e2.stopPropagation(); occ.forEach(function (o) { if (!o.found) o.us.forEach(function (ui) { var el = box.querySelector('.u[data-v="' + o.v + '"][data-u="' + ui + '"]'); if (el) { el.classList.add('miss'); el.style.setProperty('--m', G[o.g].color); } }); }); };
+        }
+      };
+      paint();
+    });
+  }
+
+  /* Kleine Zwischenüberschriften, die im Heft als Bild ausgeschnitten wurden: als Text */
+  var SUBHEAD = { 'img/x13-005.webp': 'Vor ن', 'img/x13-006.webp': 'Vor م', 'img/x13-007.webp': 'Vor و',
+    'img/x22-005.webp': 'Gruppe ث ذ ظ', 'img/x22-006.webp': 'Gruppe م ب', 'img/x23-005.webp': 'Gruppe ق ك',
+    'img/x19-005.webp': 'Al-Muṭaffifīn 83:3', 'img/x24-003.webp': 'Al-Inschiqāq 84:14–84:15',
+    'img/x10-010.webp': 'تَمْرِينٌ', 'img/x10-016.webp': 'تَمْرِينٌ', 'img/x19-012.webp': 'تَمْرِينٌ', 'img/x20-012.webp': 'تَمْرِينٌ', 'img/x20-001.webp': 'اَلْمِيمُ السَّاكِنَةُ' };
+  /* ---------- Das Heft, Abschnitt für Abschnitt ---------- */
+  function shortTitle(t, L, mk) {
+    var seg = t.split(' · ');
+    if (mk) return 'Selbst markieren';
+    if (/Finde/.test(t)) return 'Finde die Regel im Vers';
+    if (seg[0] === 'Zusatzübung') return seg[1] || 'Zusatzübung';
+    if (/^Tamrīn/.test(seg[0])) return seg.slice(0, 2).join(' · ');
+    if (seg[0] === 'Aufgabe') return seg[1] || 'Aufgabe';
+    var o = t;
+    L.title.split(' · ').forEach(function (x) { if (x.length > 3) o = o.split(x).join(''); });
+    o = o.replace(/(\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+    return o || 'Beispiele anhören';
+  }
+  /* Aus dem Heft kommt nur, was man antippen und anhören oder selbst üben kann. Reine Heftbilder bleiben im Heft,
+     doppelte Karten erscheinen nur einmal, Wiederholungsseiten entfallen. Alte Sprungmarken (QR-Codes) bleiben erhalten. */
+  var LOOSE = [], DROPPED = 0;
+  function sectionsHtml(L) {
+    LOOSE = []; DROPPED = 0;
+    if (!L.sections || !L.sections.length) return '';
+    var seenCard = {}, pending = [], out = [];
+    function cardKey(e) { return e.aud ? e.aud.k + '|' + (e.aud.x || e.aud.t) : 'i' + e.img; }
+    L.sections.forEach(function (s, i) {
+      var id = s.anchor || 'abschnitt-' + (i + 1), auf = s.kind === 'aufgabe', MK = auf ? mkFor(L, s.page) : null;
+      var pages = {}; pages[s.page] = 1; s.parts.forEach(function (p) { if (p.page) pages[p.page] = 1; });
+      var marks = [id].concat(Object.keys(pages).map(function (pg) { return 's-' + pg; }));
+      // Wiederholungen entfallen; in der Einleitung gibt es noch keine Leseübungen (man kennt die Regeln ja noch nicht)
+      if (/Wiederholung/.test(s.title) || L.id === 0 || (L.special === 'letters' && s.page === 14)) { pending = pending.concat(marks); return; }
+      var body = [], live = !!MK;
+      s.parts.forEach(function (p, pi) {
+        if (p._in) return;
+        if (p.img && ('mushaf' in p)) {
+          live = true;
+          var head = '';
+          if (p.mushaf) {
+            var nm = SURAH_AR[p.mushaf] || ('سُورَةُ ' + p.sname);
+            head = '<div class="mh"><span class="quran">' + esc(nm) + '</span><span class="mref">' + esc(sname(p.mushaf)) + ' · ' + (p.ganz ? 'Sure ' + p.mushaf : p.mushaf + ':' + p.von + (p.bis > p.von ? '–' + p.bis : '')) + '</span>' +
+              '<button class="surah-play" data-m="' + p.img + '"><span class="play" aria-hidden="true">▶</span> ' + (p.ganz ? 'ganze Sure anhören' : 'Abschnitt anhören') + '</button></div>';
+          }
+          var hot = (p.marks || []).map(function (m, k) {
+            return '<button class="vmark" data-m="' + p.img + '" data-v="' + (p.von + k) + '" style="left:' + (m[0] * 100) + '%;top:' + (m[1] * 100) + '%;width:' + (m[2] * 360) + '%" aria-label="Vers ' + (p.von + k) + ' anhören"></button>';
+          }).join('');
+          if (MK) { if (head) body.push('<div class="mushafw mkplay">' + head + '</div>'); return; }
+          body.push('<div class="mushafw">' + head + '<div class="mimg"><img alt="Sure" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '">' + hot + '</div>' +
+            (p.marks ? '<p class="mtip">Tipp auf ein Verszeichen, dann hörst du genau diesen Vers.</p>' : '') + '</div>');
+          return;
+        }
+        if (p.img && p.plain) {
+          if (p.box) return;
+          var tx = p.plain.filter(function (x) { return x.replace(/\s/g, '') !== s.title.replace(/\s/g, ''); });
+          if (tx.length) body.push('<div class="ptext">' + tx.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') + '</div>');
+          return;
+        }
+        if (p.img && SUBHEAD[p.img]) { body.push({ sub: '<p class="subh">' + txt(SUBHEAD[p.img]) + '</p>' }); return; }
+        // Grundübungen aus dem Heft (Silben, Wörter, Formen) bleiben drin, nur ohne Zoom
+        if (p.tiles) { live = true; body.push('<div class="tiles">' + p.tiles.map(function (t) { return '<div class="pg tile"><img alt="' + esc(t.letters) + '" width="' + t.w + '" height="' + t.h + '" src="' + src(t.img) + '"></div>'; }).join('') + '</div>'); return; }
+        if (p.img) { live = true; body.push('<div class="pg"' + (p.w < 1100 ? ' style="width:' + (100 * p.w / 1100).toFixed(1) + '%"' : '') + '><img alt="Heft Seite ' + p.page + '" width="' + p.w + '" height="' + p.h + '" src="' + src(p.img) + '"></div>'); return; }
+        var list = p.kind === 'u' ? L.practice : L.examples;
+        var cs = p.cards.filter(function (ci) { var k = cardKey(list[ci]); if (seenCard[k]) return false; seenCard[k] = 1; return true; });
+        if (!cs.length) return;
+        live = true;
+        body.push('<div class="' + (p.kind === 'u' ? 'rows' : 'cards') + '">' + cs.map(function (ci) { return cardHtml(list[ci], ci, p.kind); }).join('') + '</div>');
+      });
+      if (!live) { pending = pending.concat(marks); return; }
+      // Zwischenüberschrift nur, wenn danach wirklich Karten kommen
+      var html = body.map(function (b, k) { if (typeof b === 'string') return b; var nx = body[k + 1]; return nx && typeof nx === 'string' && /class="(rows|cards)"/.test(nx) ? b.sub : ''; }).join('');
+      if (!out.length) { LOOSE = pending; pending = []; }
+      var anchors = pending.concat(marks.slice(1)).map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
+      pending = [];
+      out.push('<article class="hs ' + (auf ? 'auf' : 'erk') + '" id="' + id + '">' + anchors + '<header><span class="tag">' + (auf ? 'Üben' : 'Anhören') + '</span><small>Heft S. ' + s.page + '</small></header><h3>' + esc(shortTitle(s.title, L, MK)) + '</h3>' +
+        (MK ? mkHtml(MK, L, s) : '') + html + '</article>');
+    });
+    LOOSE = LOOSE.concat(pending);
+    if (!out.length) return '';
+    return '<section id="heft">' + out.join('') + '</section>';
+  }
+
+  /* ---------- Erklärung zum Abschnitt: anhören oder lesen ---------- */
+  function secText(s) { return (s.text || []).filter(function (t) { return t !== s.title && t.replace(/\s/g, '') !== s.title.replace(/\s/g, ''); }); }
+  function secTools(s, i) {
+    var t = secText(s); if (!t.length) return '';
+    return '<div class="stools">' + (TTS.ok ? '<button class="say" data-sec="' + i + '">🔊 Anhören</button>' : '') +
+      '<button class="readbtn" data-sec="' + i + '" aria-expanded="false">📖 Text lesen</button></div>' +
+      '<div class="stext" id="stext-' + i + '" hidden>' + t.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') + '</div>';
+  }
+  function bindSecTools(L) {
+    app.querySelectorAll('.say[data-sec]').forEach(function (el) {
+      el.onclick = function () { var s = L.sections[+el.dataset.sec]; say([s.title + '.'].concat(secText(s)), el); };
+    });
+    app.querySelectorAll('.readbtn').forEach(function (el) {
+      el.onclick = function () { var b = document.getElementById('stext-' + el.dataset.sec); b.hidden = !b.hidden; el.classList.toggle('on', !b.hidden); el.setAttribute('aria-expanded', String(!b.hidden)); };
+    });
+  }
+
+  /* ---------- Wiederholung: jede Regel zum Anhören ---------- */
+  function recapRules(L) {
+    var out = [], seen = {};
+    D.lessons.forEach(function (X) {
+      if (X.id > L.id || !X.rules) return;
+      X.rules.forEach(function (k) {
+        if (seen[k] || !D.rules[k]) return; seen[k] = 1;
+        var ex = null, all = X.examples.concat(X.practice);
+        // nur ein Beispiel, das im Heft genau mit dieser Regel beschriftet ist; bei Lektionen mit einer einzigen Regel das erste
+        all.forEach(function (e) { if (!ex && e.aud && e.rule === k) ex = e; });
+        if (!ex && X.rules.length === 1) all.forEach(function (e) { if (!ex && e.aud && !e.rule) ex = e; });
+        out.push({ k: k, r: D.rules[k], les: X, ex: ex });
+      });
+    });
+    return out;
+  }
+  function recapBlock(L) {
+    var rs = recapRules(L);
+    if (!rs.length) return '';
+    return '<div class="recap"><h4>Jede Regel zum Anhören</h4><p class="hint">„Erklärung“ liest dir die Regel auf Deutsch vor (Stimme deines Geräts). „Beispiel“ spielt eine echte Aufnahme aus dem Qur’ān.</p>' +
+      rs.map(function (x, i) {
+        return '<div class="rrule" style="--c:' + x.r.color + '"><div class="rh"><b class="rk" style="--c:' + x.r.color + '">' + esc(x.k) + '</b><span>' + esc(x.r.name) + '</span></div>' +
+          '<p>' + txt(x.r.short || '') + '</p><div class="rb">' +
+          (TTS.ok ? '<button class="rsay" data-i="' + i + '">🔊 Erklärung</button>' : '') +
+          (x.ex ? '<button class="rex" data-i="' + i + '"><span class="play" aria-hidden="true">▶</span> Beispiel ' + esc(sname(+x.ex.aud.k.split(':')[0]) + ' ' + x.ex.aud.k) + '</button>' : '') +
+          '<a class="rgo" href="l/' + x.les.id + '/">Lektion ' + x.les.id + '</a></div></div>';
+      }).join('') + '</div>';
+  }
+  function bindRecap(L) {
+    var rs = recapRules(L);
+    function clean(t) { return (t || '').replace(/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g, ' ').replace(/\s+/g, ' '); }
+    app.querySelectorAll('.rsay').forEach(function (el) {
+      el.onclick = function () {
+        var x = rs[+el.dataset.i];
+        say([x.r.name + '.', x.r.short || '', x.les.when ? 'Wann? ' + x.les.when : '', x.les.how ? 'Wie? ' + x.les.how : ''], el);
+      };
+    });
+    app.querySelectorAll('.rex').forEach(function (el) {
+      el.onclick = function () { TTS.stop(); playCard(rs[+el.dataset.i].ex, el); };
+    });
+  }
+
+  function bindZoom(root) { return;
+    [].forEach.call(root.querySelectorAll('.pg'), function (b) {
+      b.onclick = function () {
+        var im = b.querySelector('img'), z = 2;
+        var v = document.createElement('div'); v.className = 'viewer' + (b.classList.contains('tile') || b.classList.contains('head') ? ' nofilter' : '');
+        v.innerHTML = '<div class="vbar"><button class="vz" data-d="-1" aria-label="Kleiner">−</button><button class="vz" data-d="1" aria-label="Größer">+</button><button class="close">Schließen ✕</button></div><div class="vscroll"><img alt="" src="' + im.src + '"></div>';
+        var vi = v.querySelector('img');
+        function set() { vi.style.width = (z * 100) + '%'; }
+        set();
+        v.onclick = function (ev) {
+          var zb = ev.target.closest('.vz');
+          if (zb) { z = Math.max(1, Math.min(5, z + (+zb.dataset.d) * 0.75)); set(); }
+          else if (ev.target.closest('.close')) { v.remove(); document.body.style.overflow = ''; }
+        };
+        document.body.appendChild(v); document.body.style.overflow = 'hidden';
+      };
+    });
+  }
+  var STEPS = null;
+  function scrollToId(id) {
+    var el = document.getElementById(id); if (!el) return;
+    var st = el.closest && el.closest('.step');
+    if (STEPS && st) { STEPS.show(+st.dataset.step, true); if (el === st || el.classList.contains('hs')) { window.scrollTo(0, 0); return; } }
+    var t = document.querySelector('.top'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (t ? t.offsetHeight : 0) - 12);
+  }
+
+  /* ---------- Vorlesen auf Deutsch: Satz für Satz, mit Pausen, Start · Pause · Weiter · Stopp ----------
+     Im Browser die Stimme des Geräts (speechSynthesis), in der Android-App die Android-Sprachausgabe (window.AndroidTTS).
+     Die Stimme kann in den Einstellungen gewählt werden; ohne Wahl nimmt die App die natürlichste männliche deutsche Stimme. */
+  /* Vorab aufgenommene deutsche Erklärungen: stimme/<hash>.mp3, Liste in stimme/index.js.
+     Der Hash wird über den Originaltext gebildet, so passt die Aufnahme immer genau zum Text. */
+  var DE = (function () {
+    var set = null;
+    function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+    function load() {
+      if (window.ELIFBA_DE) { set = {}; window.ELIFBA_DE.h.forEach(function (h) { set[h] = 1; }); return; }
+      var sc = document.createElement('script'); sc.src = 'stimme/index.js?v=' + Math.floor(Date.now() / 864e5);
+      sc.onload = load; document.head.appendChild(sc);
+    }
+    try { load(); } catch (e) {}
+    return {
+      has: function (blocks) { if (!set) return null; var h = fnv(blocks.join('\n')); return set[h] ? h : null; },
+      url: function (h) { return 'stimme/' + h + '.mp3'; },
+      any: function () { return !!(window.ELIFBA_DE && window.ELIFBA_DE.h.length); }
+    };
+  })();
+  var TTS = (function () {
+    var A = window.AndroidTTS || null, sy = window.speechSynthesis || null;
+    var parts = [], idx = 0, state = 'idle', btn = null, timer = null, uid = 0, bar = null;
+    var MALE = /conrad|killian|florian|ralf|stefan|klaus|markus|yannick|martin|hans|jonas|bernd|christoph|kasper|tobias|lukas|male|männlich|mann/i;
+    var GOOD = /natural|online|neural|premium|enhanced|verbessert|network|wavenet/i;
+    function voices() {
+      if (A) { try { return JSON.parse(A.voices() || '[]'); } catch (e) { return []; } }
+      if (!sy) return [];
+      return (sy.getVoices() || []).filter(function (v) { return /^de([-_]|$)/i.test(v.lang); }).map(function (v) { return { id: v.voiceURI || v.name, name: v.name, lang: v.lang, v: v }; });
+    }
+    function score(v) { var s = 0; if (MALE.test(v.name) && !/female|weiblich|frau/i.test(v.name)) s += 4; if (GOOD.test(v.name)) s += 3; if (/de-DE|de_DE/i.test(v.lang)) s += 1; return s; }
+    function pick() {
+      var vs = voices(), want = store('elifba-voice');
+      for (var i = 0; i < vs.length; i++) if (vs[i].id === want) return vs[i];
+      return vs.slice().sort(function (a, b) { return score(b) - score(a); })[0] || null;
+    }
+    var AB = [[/\bz\.\s?B\./g, 'zum Beispiel'], [/\bd\.\s?h\./g, 'das heißt'], [/\bu\.\s?a\./g, 'unter anderem'], [/\bbzw\./g, 'beziehungsweise'], [/\busw\./g, 'und so weiter'],
+      [/\bggf\./g, 'gegebenenfalls'], [/\bca\./g, 'circa'], [/\bNr\./g, 'Nummer'], [/\bS\.\s?(?=\d)/g, 'Seite '], [/\bvgl\./g, 'vergleiche'], [/(\d)\s?[–-]\s?(\d)/g, '$1 bis $2'],
+      [/[·•→]/g, ', '], [/[„“”"«»]/g, ''], [/…/g, '.'], [/\(\s*\)/g, '']];
+    function clean(t) {
+      t = String(t || '');
+      Object.keys(D.rules).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { if (t.indexOf(k) > -1) t = t.split(k).join(D.rules[k].name || k); });
+      AB.forEach(function (r) { t = t.replace(r[0], r[1]); });
+      t = t.replace(/[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+/g, ' ');
+      t = t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC') : t;
+      return t.replace(/[ʿʾ‘’`´]/g, '').replace(/\s+([,.!?;:])/g, '$1').replace(/([,.!?;:]){2,}/g, '$1').replace(/\s+/g, ' ').trim();
+    }
+    // in Sätze teilen; ein Abschnitt (Absatz) bekommt eine längere Pause
+    function split(blocks) {
+      var out = [];
+      blocks.forEach(function (b) {
+        var s = clean(b); if (!s) return;
+        var ss = s.match(/[^.!?:]+[.!?:]*/g) || [s];
+        ss.forEach(function (x, i) { x = x.trim(); if (x.length > 1) out.push({ t: x, p: i === ss.length - 1 ? 650 : 320 }); });
+      });
+      return out;
+    }
+    function ui() {
+      if (btn) btn.classList.toggle('on', state !== 'idle');
+      if (!bar) return;
+      bar.hidden = state === 'idle';
+      bar.querySelector('.tt-s').textContent = (state === 'paused' ? 'Pausiert · ' : '') + (rec ? fmt(rec.currentTime) + ' / ' + fmt(rec.duration) : 'Satz ' + (idx + 1) + ' von ' + parts.length);
+      var pb = bar.querySelector('#tt-p'); pb.textContent = state === 'paused' ? '▶ Weiter' : '❚❚ Pause';
+    }
+    function speakOne() {
+      if (state !== 'on') return;
+      if (idx >= parts.length) { stop(); return; }
+      var my = ++uid, t = parts[idx].t, v = pick();
+      var done = function () { if (my !== uid || state !== 'on') return; var p = parts[idx].p; idx++; ui(); timer = setTimeout(speakOne, p); };
+      if (A) { window.__ttsDone = function (id) { if (+id === my) done(); }; A.speak(t, 0.95, v ? v.id : '', String(my)); }
+      else {
+        var u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.rate = 0.95; u.pitch = 0.96;
+        if (v && v.v) u.voice = v.v;
+        u.onend = done; u.onerror = function () { if (my === uid && state === 'on') done(); };
+        sy.cancel(); sy.speak(u);
+      }
+      ui();
+    }
+    var rec = null; // aufgenommene Stimme (mp3), sonst Gerätestimme
+    function fmt(t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+    function hush() { uid++; clearTimeout(timer); if (rec) rec.pause(); if (A) A.stop(); else if (sy) sy.cancel(); }
+    function start(blocks, el) {
+      if (btn === el && state !== 'idle') { stop(); return; }
+      hush(); audio.pause();
+      if (btn) btn.classList.remove('on');
+      if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; }
+      parts = split(blocks); idx = 0; btn = el || null; state = 'on';
+      bar = bar || makeBar();
+      var h = DE.has(blocks);
+      if (h) {
+        // Aufnahme genau dieses Textes vorhanden: abspielen; geht sie nicht, Gerätestimme
+        var r = rec = new Audio(DE.url(h));
+        r.ontimeupdate = function () { if (rec === r) ui(); };
+        r.onended = function () { if (rec === r) stop(); };
+        r.onerror = function () { if (rec !== r) return; rec = null; if ((A || sy) && state === 'on') speakOne(); else stop(); };
+        var pr = r.play(); if (pr && pr.catch) pr.catch(function () { if (rec === r && r.error) r.onerror(); });
+        ui(); return;
+      }
+      if (!(A || sy)) { state = 'idle'; ui(); return; }
+      speakOne();
+    }
+    function pause() { if (state !== 'on') return; hush(); state = 'paused'; ui(); }
+    function resume() { if (state !== 'paused') return; state = 'on'; if (rec) { rec.play(); ui(); } else speakOne(); }
+    function stop() { hush(); if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; } state = 'idle'; ui(); btn = null; }
+    function makeBar() {
+      var b = document.createElement('div'); b.className = 'ttsbar'; b.hidden = true;
+      b.innerHTML = '<div class="tt-i"><b>Vorlesen</b><span class="tt-s"></span></div><button class="tt-b" id="tt-p">❚❚ Pause</button><button class="tt-b" id="tt-x">■ Stopp</button>';
+      b.onclick = function (ev) { var x = ev.target.closest('button'); if (!x) return; if (x.id === 'tt-x') stop(); else if (state === 'paused') resume(); else pause(); };
+      document.body.appendChild(b); return b;
+    }
+    audio.addEventListener('play', function () { if (state !== 'idle') stop(); });
+    if (sy && sy.getVoices) { sy.getVoices(); if ('onvoiceschanged' in sy) sy.onvoiceschanged = function () {}; }
+    return { ok: !!(A || sy) || DE.any(), start: start, stop: stop, voices: voices, pick: pick, clean: clean, split: split, test: function () { start(['Assalāmu ʿalaikum. So klingt diese Stimme beim Vorlesen der Erklärungen.'], null); } };
+  })();
+  function say(text, el) { TTS.start(Array.isArray(text) ? text : [text], el); }
+
+  /* ---------- Schritt für Schritt: ein Abschnitt pro Bildschirm ---------- */
+  function makeSteps(L, next) {
+    var groups = [], first = document.createElement('div');
+    first.id = 'start';
+    var names = { buchstaben: 'Woher die Buchstaben kommen', alphabet: 'Das Alphabet', hoeren: 'Hören', suren: 'Die Suren anhören', istiadha: 'Istiʿāḏa', basmala: 'Basmala', anfang: 'Eine Sure beginnen', verbinden: 'Zwei Suren verbinden' };
+    var lead = [];
+    [].some.call(app.children, function (c) { if (names[c.id] || c.id === 'heft' || c.classList.contains('done') || c.tagName === 'FOOTER') return true; lead.push(c); });
+    app.insertBefore(first, lead[0]); lead.forEach(function (c) { first.appendChild(c); });
+    groups.push({ el: first, label: L.id === 0 ? 'Was ist Tajwīd?' : 'Verstehen' });
+    [].forEach.call(app.children, function (c) { if (names[c.id]) groups.push({ el: c, label: names[c.id] }); });
+    [].forEach.call(app.querySelectorAll('#heft > article.hs'), function (a) {
+      var h3 = a.querySelector('h3'); groups.push({ el: a, label: h3 ? h3.textContent : 'Abschnitt' });
+    });
+    var end = document.createElement('div'); end.id = 'fertig';
+    end.innerHTML = '<h2>Geschafft</h2><p>Du bist am Ende dieser Lektion. Wenn du alles sicher kannst, hak sie ab.</p>';
+    [].filter.call(app.children, function (c) { return c.classList.contains('done') || c.classList.contains('pager') || c.tagName === 'FOOTER'; }).forEach(function (c) { end.appendChild(c); });
+    app.appendChild(end); groups.push({ el: end, label: 'Fertig' });
+    groups.forEach(function (g, i) { g.el.classList.add('step'); g.el.dataset.step = i; });
+    document.body.classList.add('stepmode');
+    var bar = document.createElement('div'); bar.className = 'stepbar';
+    bar.innerHTML = '<button id="st-prev" aria-label="Zurück">‹ Zurück</button><button id="st-pos" aria-label="Alle Schritte zeigen"></button><button id="st-next">Weiter ›</button>';
+    document.body.appendChild(bar);
+    var list = document.createElement('div'); list.className = 'steplist'; list.hidden = true;
+    list.innerHTML = '<div class="sl-in"><b>Alle Schritte dieser Lektion</b><ol>' + groups.map(function (g, i) { return '<li><button data-s="' + i + '">' + esc(g.label) + '</button></li>'; }).join('') + '</ol><button class="sl-x">Schließen</button></div>';
+    document.body.appendChild(list);
+    var cur = -1, key = 'elifba-step-' + L.id;
+    var api = {
+      groups: groups,
+      show: function (i, quiet) {
+        i = Math.max(0, Math.min(groups.length - 1, i)); if (i === cur) return;
+        TTS.stop();
+        groups.forEach(function (g, k) { g.el.classList.toggle('cur', k === i); });
+        cur = i;
+        document.getElementById('st-pos').textContent = (i + 1) + ' / ' + groups.length;
+        document.getElementById('st-prev').disabled = i === 0;
+        var nb = document.getElementById('st-next');
+        nb.textContent = i === groups.length - 1 ? (next ? 'Lektion ' + next.id + ' ›' : 'Übersicht ›') : 'Weiter ›';
+        [].forEach.call(list.querySelectorAll('button[data-s]'), function (b) { b.classList.toggle('on', +b.dataset.s === i); });
+        store(key, String(i)); store('elifba-last', JSON.stringify({ l: L.id, s: i, n: groups.length }));
+        if (!quiet) window.scrollTo(0, 0);
+        fitCards();
+      },
+      go: function (d) {
+        if (d > 0 && cur === groups.length - 1) { location.href = next ? 'l/' + next.id + '/' : './'; return; }
+        api.show(cur + d);
+      }
+    };
+    document.getElementById('st-prev').onclick = function () { api.go(-1); };
+    document.getElementById('st-next').onclick = function () { api.go(1); };
+    document.getElementById('st-pos').onclick = function () { list.hidden = false; };
+    list.onclick = function (ev) {
+      var b = ev.target.closest('button[data-s]');
+      if (b) { api.show(+b.dataset.s); list.hidden = true; }
+      else if (ev.target === list || ev.target.classList.contains('sl-x')) list.hidden = true;
+    };
+    // Wischen: nach links = weiter, nach rechts = zurück
+    var sx = 0, sy = 0, st = 0;
+    app.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+    app.addEventListener('touchend', function (e) {
+      if (!st) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Date.now() - st < 700 && Math.abs(dx) > 80 && Math.abs(dy) < 45) api.go(dx < 0 ? 1 : -1);
+      st = 0;
+    }, { passive: true });
+    document.addEventListener('keydown', function (e) {
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') api.go(1); else if (e.key === 'ArrowLeft') api.go(-1);
+    });
+    var startAt = 0;
+    if (!location.hash) startAt = +store(key) || 0;
+    if (startAt >= groups.length - 1) startAt = 0;
+    api.show(startAt, true);
+    return api;
+  }
+
+  /* ---------- Einleitung (Lektion 0): Was ist Tajwīd · Istiʿāḏa · Basmala · Sure beginnen · Suren verbinden ----------
+     Inhalt nach Ertugruls Unterlagen (18.12.). Verse zum Anhören: al-Ḥuṣarī, ganzer Vers. */
+  var IV = {
+    '73:4': 'أَوۡ زِدۡ عَلَيۡهِ وَرَتِّلِ ٱلۡقُرۡءَانَ تَرۡتِيلًا',
+    '2:121': 'ٱلَّذِينَ ءَاتَيۡنَٰهُمُ ٱلۡكِتَٰبَ يَتۡلُونَهُۥ حَقَّ تِلَاوَتِهِۦٓ أُوْلَٰٓئِكَ يُؤۡمِنُونَ بِهِۦ',
+    '16:98': 'فَإِذَا قَرَأۡتَ ٱلۡقُرۡءَانَ فَٱسۡتَعِذۡ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ',
+    '1:1': 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+    '2:255': 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُ',
+    '2:268': 'ٱلشَّيۡطَٰنُ يَعِدُكُمُ ٱلۡفَقۡرَ وَيَأۡمُرُكُم بِٱلۡفَحۡشَآءِ',
+    '8:15': 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِذَا لَقِيتُمُ ٱلَّذِينَ كَفَرُواْ'
+  };
+  var INTRO = [
+    { id: 'erklaerung', h: 'Was ist Tajwīd?', ar: 'اَلتَّجْوِيدُ', items: [
+      ['p', '<b>Sprachlich:</b> etwas schön und gut machen.', 'Sprachlich heißt Tajwīd: etwas schön und gut machen.'],
+      ['p', '<b>Im Islam:</b> jedem Laut sein Recht geben, also jeden Buchstaben richtig aussprechen.', 'Im Islam heißt Tajwīd: jedem Laut sein Recht geben, also jeden Buchstaben richtig aussprechen.'],
+      ['note', 'Tajwīd-Regeln sind Ausspracheregeln, keine Musikregeln.', 'Wichtig: Tajwīd-Regeln sind Ausspracheregeln, keine Musikregeln.'],
+      ['h', 'Ist das Pflicht?'],
+      ['p', 'Mit Tajwīd lesen ist Pflicht für jeden, der den Qur’ān liest (<i>Farḍ ʿAyn</i>).', 'Mit Tajwīd lesen ist Pflicht für jeden, der den Koran liest. Das nennt man Fard Ain.'],
+      ['p', 'Die Regeln genau kennen und lehren ist <i>Farḍ Kifāya</i>: Es reicht, wenn genug Muslime das tun.', 'Die Regeln genau kennen und lehren ist Fard Kifaya. Es reicht, wenn genug Muslime das tun.'],
+      ['h', 'Die Belege'],
+      ['v', '73:4', '„… und trage den Qur’ān wohlgeordnet vor.“'],
+      ['v', '2:121', '„Diejenigen, denen Wir die Schrift gegeben haben, lesen sie, wie es ihr zusteht. Sie glauben daran.“'],
+      ['p', 'Wohlgeordnet vortragen heißt: so lesen, wie der Qur’ān offenbart wurde. Und genau das ist Tajwīd.', 'Wohlgeordnet vortragen heißt: so lesen, wie der Koran offenbart wurde. Und genau das ist Tajwid.']
+    ] },
+    { id: 'istiadha', h: 'Istiʿāḏa · Zuflucht suchen', ar: 'اَلْاِسْتِعَاذَةُ', items: [
+      ['big', 'أَعُوذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', '„Ich suche Zuflucht bei Allah vor dem verfluchten Satan.“', 'Audhu billahi minasch-schaitanir-radschim. Ich suche Zuflucht bei Allah vor dem verfluchten Satan.'],
+      ['p', '<b>Wann?</b> Immer bevor du den Qur’ān liest. Einmal am Anfang reicht.', 'Wann? Immer bevor du den Koran liest. Einmal am Anfang reicht.'],
+      ['p', 'Diese Form ist die bekannteste, weil sie genau mit diesem Vers übereinstimmt:', 'Diese Form ist die bekannteste, weil sie genau mit diesem Vers übereinstimmt.'],
+      ['v', '16:98', '„Wenn du den Qur’ān vorträgst, so suche Zuflucht bei Allah vor dem verfluchten Satan.“'],
+      ['h', 'Laut oder leise?'],
+      ['p', '<b>Laut</b>, wenn du in einer Gruppe als Erster liest, oder als Lehrer, damit alle zuhören.', 'Laut, wenn du in einer Gruppe als Erster liest, oder als Lehrer, damit alle zuhören.'],
+      ['p', '<b>Leise</b> im Gebet und wenn in der Gruppe schon jemand vor dir gelesen hat.', 'Leise im Gebet, und wenn in der Gruppe schon jemand vor dir gelesen hat.']
+    ] },
+    { id: 'basmala', h: 'Basmala', ar: 'اَلْبَسْمَلَةُ', items: [
+      ['v', '1:1', '„Im Namen Allahs, des Allerbarmers, des Barmherzigen.“', 'Bismillahir-rahmanir-rahim. Im Namen Allahs, des Allerbarmers, des Barmherzigen.'],
+      ['p', '<b>Am Anfang jeder Sure</b> liest du die Basmala. Einzige Ausnahme: Sure 9, <i>at-Tauba</i>. Dort gibt es keine Basmala, nur die Istiʿāḏa.', 'Am Anfang jeder Sure liest du die Basmala. Einzige Ausnahme ist Sure neun, at-Tauba. Dort gibt es keine Basmala, nur die Istiada.'],
+      ['p', '<b>Mitten in einer Sure</b> darfst du wählen. Wenn du sie liest, schau auf den Vers, der danach kommt:', 'Mitten in einer Sure darfst du wählen. Wenn du sie liest, schau auf den Vers, der danach kommt.'],
+      ['case', 'ok', 'Gut', 'Der Vers spricht über Allah.', '2:255', 'Gut ist es, wenn der Vers über Allah spricht.'],
+      ['case', 'no', 'Lieber nicht', 'Der Vers spricht über den Satan, die Strafe oder die Ungläubigen.', '2:268', 'Lieber nicht, wenn der Vers über den Satan, die Strafe oder die Ungläubigen spricht.'],
+      ['case', 'eq', 'Egal', 'Der Vers spricht über die Gläubigen.', '8:15', 'Egal ist es, wenn der Vers über die Gläubigen spricht.'],
+      ['note', 'Im Gebet liest man die Basmala vor der Fātiḥa nach der stärkeren Meinung leise.', 'Im Gebet liest man die Basmala vor der Fatiha nach der stärkeren Meinung leise.']
+    ] },
+    { id: 'anfang', h: 'Eine Sure beginnen', items: [
+      ['p', 'Du hast <b>4 Möglichkeiten</b>. Alle sind richtig:', 'Wenn du eine Sure beginnst, hast du vier Möglichkeiten. Alle sind richtig.'],
+      ['flow', 'Alles verbinden', ['I', 'B', 'A'], [0, 0], 'Erstens: alles verbinden. Istiada, Basmala und erster Vers in einem Atem.'],
+      ['flow', 'Zweimal verbinden', ['I', 'B', 'A'], [0, 1], 'Zweitens: Istiada und Basmala verbinden, Pause, dann der erste Vers.'],
+      ['flow', 'Zweimal verbinden', ['I', 'B', 'A'], [1, 0], 'Drittens: Istiada, Pause, dann Basmala und erster Vers verbunden.'],
+      ['flow', 'Alles trennen', ['I', 'B', 'A'], [1, 1], 'Viertens: alles trennen. Istiada, Pause, Basmala, Pause, erster Vers.'],
+      ['h', 'Bei Sure at-Tauba nur 2'],
+      ['flow', 'Verbinden', ['I', 'A'], [0], 'Bei at-Tauba gibt es nur zwei Möglichkeiten: Istiada und erster Vers verbunden,'],
+      ['flow', 'Trennen', ['I', 'A'], [1], 'oder Istiada, Pause, erster Vers.']
+    ] },
+    { id: 'verbinden', h: 'Zwei Suren verbinden', items: [
+      ['p', 'Wenn du am Ende einer Sure direkt die nächste liest, sind <b>3 Wege</b> erlaubt:', 'Wenn du am Ende einer Sure direkt die nächste liest, sind drei Wege erlaubt.'],
+      ['flow', 'Alles verbinden', ['E', 'B', 'A'], [0, 0], 'Erstens: alles verbinden. Letzter Vers, Basmala und erster Vers der nächsten Sure.'],
+      ['flow', 'Zweimal verbinden', ['E', 'B', 'A'], [1, 0], 'Zweitens: letzter Vers, Pause, dann Basmala und erster Vers verbunden.'],
+      ['flow', 'Alles trennen', ['E', 'B', 'A'], [1, 1], 'Drittens: alles trennen. Letzter Vers, Pause, Basmala, Pause, erster Vers.'],
+      ['flow', 'Nicht erlaubt', ['E', 'B', 'A'], [0, 1], 'Nicht erlaubt ist: letzter Vers und Basmala verbinden und dann Pause.', 'x'],
+      ['note', 'Warum nicht? Dann klingt die Basmala, als gehöre sie zur alten Sure. Sie gehört aber zur neuen.', 'Warum nicht? Dann klingt die Basmala, als gehöre sie zur alten Sure. Sie gehört aber zur neuen.']
+    ] }
+  ];
+  var FLOWN = { I: 'Istiʿāḏa', B: 'Basmala', A: '1. Vers', E: 'Letzter Vers' };
+  function introVerse(k, de) {
+    var p = k.split(':');
+    return '<button class="verse iv" data-k="' + k + '"><span class="play" aria-hidden="true">▶</span><span class="vt quran">' + esc(IV[k]) + ' ﴿' + arnum(p[1]) + '﴾</span>' +
+      (de ? '<span class="de">' + esc(de) + '</span>' : '') + '<small>' + esc(sname(+p[0])) + ' ' + k + '</small></button>';
+  }
+  function introHtml() {
+    return INTRO.map(function (S, si) {
+      var h = '<section id="' + S.id + '" class="intro">' + (si && S.ar ? '<span class="iar">' + S.ar + '</span>' : '') + (si ? '<h2>' + esc(S.h) + '</h2>' : '') +
+        (TTS.ok ? '<button class="say" data-intro="' + si + '">🔊 Anhören</button>' : '');
+      S.items.forEach(function (it) {
+        if (it[0] === 'p') h += '<p>' + it[1] + '</p>';
+        else if (it[0] === 'h') h += '<h3 class="ih">' + esc(it[1]) + '</h3>';
+        else if (it[0] === 'note') h += '<p class="inote">' + esc(it[1]) + '</p>';
+        else if (it[0] === 'big') h += '<div class="ibig"><span class="quran">' + it[1] + '</span><span class="de">' + esc(it[2]) + '</span></div>';
+        else if (it[0] === 'v') h += introVerse(it[1], it[2]);
+        else if (it[0] === 'case') h += '<div class="icase ' + it[1] + '"><b>' + esc(it[2]) + '</b><span>' + esc(it[3]) + '</span>' + introVerse(it[4]) + '</div>';
+        else if (it[0] === 'flow') {
+          h += '<div class="iflow' + (it[6] === 'x' ? ' bad' : '') + '"><b>' + esc(it[1]) + '</b><div class="fl">' + it[2].map(function (x, k) {
+            return '<span class="fb">' + FLOWN[x] + '</span>' + (k < it[3].length ? (it[3][k] ? '<span class="fp">Pause</span>' : '<span class="fj">+</span>') : '');
+          }).join('') + '</div></div>';
+        }
+      });
+      return h + '</section>';
+    }).join('');
+  }
+  function introSay(si) {
+    var S = INTRO[si], out = [S.h + '.'];
+    S.items.forEach(function (it) {
+      var t = it[0] === 'p' || it[0] === 'note' ? it[2] : it[0] === 'h' ? it[1] + '.' : it[0] === 'big' ? it[3] : it[0] === 'v' ? (it[3] || it[2]) : it[0] === 'case' ? it[5] : it[0] === 'flow' ? it[4] : '';
+      if (t) out.push(t.replace(/[„“]/g, ''));
+    });
+    return out;
+  }
+  function bindIntro() {
+    app.querySelectorAll('.say[data-intro]').forEach(function (el) { el.onclick = function () { say(introSay(+el.dataset.intro), el); }; });
+    app.querySelectorAll('.iv').forEach(function (el) {
+      el.onclick = function () { TTS.stop(); var p = el.dataset.k.split(':'); play([ayahUrl(+p[0], +p[1])], sname(+p[0]) + ' ' + el.dataset.k, 'Ganzer Vers · Maḥmūd Khalīl al-Ḥuṣarī', el); };
+    });
+  }
+
+  /* ---------- Lektionsseite ---------- */
+  function lessonPage(L) {
+    LES = L;
+    var idx = D.lessons.indexOf(L), prev = D.lessons[idx - 1], next = D.lessons[idx + 1];
+    var label = L.id === 0 ? 'Einleitung' : 'Lektion ' + L.id;
+    var rc = (L.rules && L.rules.length && D.rules[L.rules[0]]) ? D.rules[L.rules[0]].color : 'var(--ink)';
+    var h = '';
+    if (window.ELIFBA_IMG_V !== D.version) {
+      h += '<div class="stale"><b>Die Bilder dieser Seite fehlen oder sind veraltet.</b> Beim Hochladen auf GitHub muss auch der Ordner „l“ mit hochgeladen werden. Danach die Seite neu laden.</div>';
+    }
+    h += '<div class="lhead"><span class="ar">' + L.ar + '</span><h1>' + esc(L.title) + '</h1>' +
+      '<div class="meta">' + label + ' · Heft S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + '</div></div>';
+    if (L.id === 0) h += introHtml(); else h += '<section id="erklaerung"><h2>Kurz erklärt</h2>' + (TTS.ok ? '<button class="say" id="say-intro">🔊 Erklärung vorlesen</button>' : '') + L.intro.map(function (p) { return '<p>' + txt(p) + '</p>'; }).join('');
+    if (L.id !== 0 && (L.when || L.how)) h += '<dl class="kv">' + (L.when ? '<dt>Wann?</dt><dd>' + txt(L.when) + '</dd>' : '') + (L.how ? '<dt>Wie?</dt><dd>' + txt(L.how) + '</dd>' : '') + '</dl>';
+    if (L.id !== 0) h += '</section>';
+    if (L.id !== 0 && L.steps && !(L.when && L.how)) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol></section>';
+    if (L.mistake) h += '<div class="warn"><b>Typischer Fehler</b>' + txt(L.mistake) + '</div>';
+    var heft = sectionsHtml(L);
+    if (DROPPED) h += '<p class="hint heftnote">Die Lese- und Silbenübungen ohne Ton machst du im Heft (S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + ').</p>';
+    h += LOOSE.map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
+    if (L.special === 'letters') h += lettersBlock(L);
+    h += versesBlock(L);
+    if (L.special === 'surahs') h += surahBlock();
+    h += heft;
+    var done = !!getDone()[L.id];
+    h += '<label class="done"><input type="checkbox" id="done"' + (done ? ' checked' : '') + '> Kann ich sicher, Lektion abhaken</label>';
+    h += '<footer>Begleit-App zum Heft „Elif Ba Ikra“ · Rezitation: Maḥmūd Khalīl al-Ḥuṣarī (everyayah.com, quranicaudio.com, Wortzeiten quran.com) · Buchstaben: IslamCan.com</footer>';
+    app.innerHTML = h;
+    app.style.setProperty('--rc', rc);
+    document.title = label + ' · ' + L.title + ' · Elif Ba Ikra';
+    app.addEventListener('click', function (ev) {
+      var a = ev.target.closest('a[data-go]'); if (!a) return; ev.preventDefault(); scrollToId(a.dataset.go);
+    });
+    bindZoom(app);
+    bindCards(L); bindRecap(L); bindSecTools(L); mkBind(L);
+    if (L.special === 'letters') bindLetters(L);
+    if (L.id === 0) bindIntro();
+    bindSurahs();
+    var si = document.getElementById('say-intro');
+    if (si) si.onclick = function () {
+      say([L.title + '.'].concat(L.intro, L.when ? ['Wann? ' + L.when] : [], L.how ? ['Wie? ' + L.how] : [], L.steps ? ['So wendest du es an.'].concat(L.steps) : [], L.mistake ? ['Typischer Fehler. ' + L.mistake] : []), si);
+    };
+    STEPS = makeSteps(L, next);
+    bindVerses(L);
+    exercise();
+    document.getElementById('done').onchange = function (e) { setDone(L.id, e.target.checked); };
+  }
+
+  /* ---------- Leiste oben: Lektionen · Koran · Einstellungen ---------- */
+  var GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  function topBar(view) {
+    var top = document.querySelector('.top'); if (!top) return;
+    var nav = document.createElement('nav'); nav.className = 'tnav';
+    nav.innerHTML = '<a class="tb' + (view === 'lektionen' ? ' on' : '') + '" href="./">Lektionen</a>' +
+      '<a class="tb' + (view === 'koran' ? ' on' : '') + '" href="koran/">Koran</a>' +
+      '<button class="tb gear" id="open-set" aria-label="Einstellungen">' + GEAR + '</button>';
+    top.appendChild(nav);
+    document.getElementById('open-set').onclick = openSettings;
+  }
+  function lastPos() {
+    try { var p = JSON.parse(store('elifba-last') || 'null'); if (!p) return null; var L = D.lessons.filter(function (x) { return x.id === p.l; })[0]; return L ? { L: L, s: p.s, n: p.n } : null; } catch (e) { return null; }
+  }
+  var PREF = { dark: store('elifba-dark') === '1', size: store('elifba-size') || '1', tj: store('elifba-tj') !== '0' };
+  function applyPrefs() {
+    var r = document.documentElement;
+    r.classList.toggle('dark', PREF.dark); r.classList.toggle('tj', PREF.tj); r.style.setProperty('--as', PREF.size);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = PREF.dark ? '#000000' : '#ffffff';
+    fitCards();
+  }
+  applyPrefs();
+  function voiceSel() {
+    var vs = TTS.voices(), cur = TTS.pick();
+    if (!vs.length) return '<p class="sh-note">Auf diesem Gerät ist keine deutsche Stimme installiert. Unter Android: Einstellungen › Sprachausgabe › Google-Sprachausgabe › Deutsch.</p>';
+    return '<div class="vrow"><select id="set-voice" aria-label="Stimme">' + vs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (cur && cur.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+      '<button class="sh-mini" id="set-vtest">Probe hören</button></div><p class="sh-note">Die Stimme kommt von deinem Gerät. Am natürlichsten klingen Stimmen mit „Natural“, „Online“ oder „Premium“ im Namen.</p>';
+  }
+  function openSettings() {
+    var old = document.querySelector('.sheet'); if (old) old.remove();
+    var d = getDone(), n = D.lessons.filter(function (l) { return d[l.id]; }).length, last = lastPos();
+    function seg(name, opts, val) {
+      return '<div class="seg" data-name="' + name + '">' + opts.map(function (o) { return '<button data-v="' + o[0] + '"' + (String(val) === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+    }
+    function row(label, ctl) { return '<div class="sh-row"><span>' + label + '</span>' + ctl + '</div>'; }
+    var v = document.createElement('div'); v.className = 'sheet';
+    v.innerHTML = '<div class="sh-in" role="dialog" aria-label="Einstellungen"><div class="sh-h"><b>Einstellungen</b><button class="sh-x" aria-label="Schließen">✕</button></div>' +
+      row('Ansicht', seg('dark', [['0', 'Hell'], ['1', 'Dunkel']], PREF.dark ? '1' : '0')) +
+      row('Arabische Schrift', seg('size', [['0.85', 'Klein'], ['1', 'Normal'], ['1.2', 'Groß']], PREF.size)) +
+      row('Tempo beim Anhören', seg('rate', [['1', 'Normal'], ['0.75', 'Langsam'], ['0.5', 'Sehr langsam']], rate)) +
+      row('Aufnahme wiederholen', seg('loop', [['0', 'Aus'], ['1', 'An']], loopPref ? '1' : '0')) +
+      row('Farben im Koran', seg('tj', [['0', 'Schlicht'], ['1', 'Tajwīd-Farben']], PREF.tj ? '1' : '0')) +
+      (TTS.ok ? row('Deutsche Vorlesestimme', voiceSel()) : '') +
+      '<div class="sh-sec"><b>Dein Fortschritt</b><div class="progress"><i style="width:' + Math.round(100 * n / D.lessons.length) + '%"></i></div>' +
+      '<p>' + n + ' von ' + D.lessons.length + ' Lektionen abgehakt.' + (last ? ' Zuletzt: ' + (last.L.id ? 'Lektion ' + last.L.id : 'Einleitung') + ', Schritt ' + (last.s + 1) + ' von ' + last.n + '.' : '') + '</p>' +
+      (last ? '<a class="sh-btn" href="l/' + last.L.id + '/">Dort weiter lernen</a>' : '') +
+      '<button class="sh-link" id="set-reset">Fortschritt zurücksetzen</button></div>' +
+      '<a class="sh-big" href="iqra/"><span><b>Arabisch KI-Lehrer</b><small>Arabisch sprechen üben, im Gespräch</small></span><span aria-hidden="true">›</span></a>' +
+      '<p class="sh-foot">Rezitation: Maḥmūd Khalīl al-Ḥuṣarī. Alles wird nur auf diesem Gerät gespeichert.</p></div>';
+    document.body.appendChild(v);
+    var vsel = v.querySelector('#set-voice');
+    if (vsel) vsel.onchange = function () { store('elifba-voice', vsel.value); TTS.test(); };
+    v.onclick = function (ev) {
+      var t = ev.target;
+      if (t === v || t.closest('.sh-x')) { v.remove(); return; }
+      if (t.id === 'set-vtest') { TTS.test(); return; }
+      var b = t.closest('.seg button');
+      if (b) {
+        var name = b.parentNode.dataset.name, val = b.dataset.v;
+        [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); });
+        if (name === 'dark') { PREF.dark = val === '1'; store('elifba-dark', val); }
+        else if (name === 'size') { PREF.size = val; store('elifba-size', val); }
+        else if (name === 'tj') { PREF.tj = val === '1'; store('elifba-tj', val); }
+        else if (name === 'rate') setRate(+val);
+        else if (name === 'loop') setLoop(val === '1');
+        applyPrefs();
+        return;
+      }
+      if (t.id === 'set-reset') {
+        if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Wirklich alles zurücksetzen? Noch einmal tippen.'; return; }
+        try { Object.keys(localStorage).forEach(function (k) { if (k === KEY || k === 'elifba-last' || /^elifba-step-/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+        location.reload();
+      }
+    };
+  }
+
+  /* ---------- Koran: Seiten wie im Madinah-Mushaf (King-Fahd-Druckerei, 15 Zeilen), Seite für Seite umblättern ---------- */
+  // 30 Dateien, eine je Juz (Seitengrenzen wie im Madinah-Mushaf). Geladen wird nur, was gerade gebraucht wird.
+  var KJUZ = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582, 605], KSETS = {}, KLAST = 604, KMAX = 17;
+  for (var kj = 1; kj <= 30; kj++) KSETS[kj] = { juz: kj, from: KJUZ[kj - 1], to: KJUZ[kj] - 1, file: 'koran/m' + kj + '.js', name: kj + '. Juz' };
+  // erster Vers, der auf der Seite beginnt (Seite 1 bis 604)
+  var KSTART = [[1,1],[2,1],[2,6],[2,17],[2,25],[2,30],[2,38],[2,49],[2,58],[2,62],[2,70],[2,77],[2,84],[2,89],[2,94],[2,102],[2,106],[2,113],[2,120],[2,127],[2,135],[2,142],[2,146],[2,154],[2,164],[2,170],[2,177],[2,182],[2,187],[2,191],[2,197],[2,203],[2,211],[2,216],[2,220],[2,225],[2,231],[2,234],[2,238],[2,246],[2,249],[2,253],[2,257],[2,260],[2,265],[2,270],[2,275],[2,282],[2,283],[3,1],[3,10],[3,16],[3,23],[3,30],[3,38],[3,46],[3,53],[3,62],[3,71],[3,78],[3,84],[3,92],[3,101],[3,109],[3,116],[3,122],[3,133],[3,141],[3,149],[3,154],[3,158],[3,166],[3,174],[3,181],[3,187],[3,195],[4,1],[4,7],[4,12],[4,15],[4,20],[4,24],[4,27],[4,34],[4,38],[4,45],[4,52],[4,60],[4,66],[4,75],[4,80],[4,87],[4,92],[4,95],[4,102],[4,106],[4,114],[4,122],[4,128],[4,135],[4,141],[4,148],[4,155],[4,163],[4,171],[4,176],[5,3],[5,6],[5,10],[5,14],[5,18],[5,24],[5,32],[5,37],[5,42],[5,46],[5,51],[5,58],[5,65],[5,71],[5,78],[5,84],[5,91],[5,96],[5,104],[5,109],[5,114],[6,1],[6,9],[6,19],[6,28],[6,36],[6,45],[6,53],[6,60],[6,69],[6,74],[6,82],[6,91],[6,95],[6,102],[6,111],[6,119],[6,125],[6,131],[6,138],[6,143],[6,147],[6,152],[6,158],[7,1],[7,12],[7,23],[7,31],[7,38],[7,44],[7,52],[7,58],[7,68],[7,74],[7,82],[7,88],[7,96],[7,105],[7,121],[7,131],[7,138],[7,144],[7,150],[7,156],[7,160],[7,164],[7,171],[7,179],[7,188],[7,196],[8,1],[8,9],[8,17],[8,26],[8,34],[8,41],[8,46],[8,53],[8,62],[8,70],[9,1],[9,7],[9,14],[9,21],[9,27],[9,32],[9,37],[9,41],[9,48],[9,55],[9,62],[9,69],[9,73],[9,80],[9,87],[9,94],[9,100],[9,107],[9,112],[9,118],[9,123],[10,1],[10,7],[10,15],[10,21],[10,26],[10,34],[10,43],[10,54],[10,62],[10,71],[10,79],[10,89],[10,98],[10,107],[11,6],[11,13],[11,20],[11,29],[11,38],[11,46],[11,54],[11,63],[11,72],[11,82],[11,89],[11,98],[11,109],[11,118],[12,5],[12,15],[12,23],[12,31],[12,38],[12,44],[12,53],[12,64],[12,70],[12,79],[12,87],[12,96],[12,104],[13,1],[13,6],[13,14],[13,19],[13,29],[13,35],[13,43],[14,6],[14,11],[14,19],[14,25],[14,34],[14,43],[15,1],[15,16],[15,32],[15,52],[15,71],[15,91],[16,7],[16,15],[16,27],[16,35],[16,43],[16,55],[16,65],[16,73],[16,80],[16,88],[16,94],[16,103],[16,111],[16,119],[17,1],[17,8],[17,18],[17,28],[17,39],[17,50],[17,59],[17,67],[17,76],[17,87],[17,97],[17,105],[18,5],[18,16],[18,21],[18,28],[18,35],[18,46],[18,54],[18,62],[18,75],[18,84],[18,98],[19,1],[19,12],[19,26],[19,39],[19,52],[19,65],[19,77],[19,96],[20,13],[20,38],[20,52],[20,65],[20,77],[20,88],[20,99],[20,114],[20,126],[21,1],[21,11],[21,25],[21,36],[21,45],[21,58],[21,73],[21,82],[21,91],[21,102],[22,1],[22,6],[22,16],[22,24],[22,31],[22,39],[22,47],[22,56],[22,65],[22,73],[23,1],[23,18],[23,28],[23,43],[23,60],[23,75],[23,90],[23,105],[24,1],[24,11],[24,21],[24,28],[24,32],[24,37],[24,44],[24,54],[24,59],[24,62],[25,3],[25,12],[25,21],[25,33],[25,44],[25,56],[25,68],[26,1],[26,20],[26,40],[26,61],[26,84],[26,112],[26,137],[26,160],[26,184],[26,207],[27,1],[27,14],[27,23],[27,36],[27,45],[27,56],[27,64],[27,77],[27,89],[28,6],[28,14],[28,22],[28,29],[28,36],[28,44],[28,51],[28,60],[28,71],[28,78],[28,85],[29,7],[29,15],[29,24],[29,31],[29,39],[29,46],[29,53],[29,64],[30,6],[30,16],[30,25],[30,33],[30,42],[30,51],[31,1],[31,12],[31,20],[31,29],[32,1],[32,12],[32,21],[33,1],[33,7],[33,16],[33,23],[33,31],[33,36],[33,44],[33,51],[33,55],[33,63],[34,1],[34,8],[34,15],[34,23],[34,32],[34,40],[34,49],[35,4],[35,12],[35,19],[35,31],[35,39],[35,45],[36,13],[36,28],[36,41],[36,55],[36,71],[37,1],[37,25],[37,52],[37,77],[37,103],[37,127],[37,154],[38,1],[38,17],[38,27],[38,43],[38,62],[38,84],[39,6],[39,11],[39,22],[39,32],[39,41],[39,48],[39,57],[39,68],[39,75],[40,8],[40,17],[40,26],[40,34],[40,41],[40,50],[40,59],[40,67],[40,78],[41,1],[41,12],[41,21],[41,30],[41,39],[41,47],[42,1],[42,11],[42,16],[42,23],[42,32],[42,45],[42,52],[43,11],[43,23],[43,34],[43,48],[43,61],[43,74],[44,1],[44,19],[44,40],[45,1],[45,14],[45,23],[45,33],[46,6],[46,15],[46,21],[46,29],[47,1],[47,12],[47,20],[47,30],[48,1],[48,10],[48,16],[48,24],[48,29],[49,5],[49,12],[50,1],[50,16],[50,36],[51,7],[51,31],[51,52],[52,15],[52,32],[53,1],[53,27],[53,45],[54,7],[54,28],[54,50],[55,19],[55,42],[55,70],[56,17],[56,51],[56,77],[57,4],[57,12],[57,19],[57,25],[58,1],[58,7],[58,12],[58,22],[59,4],[59,10],[59,17],[60,1],[60,6],[60,12],[61,6],[62,1],[62,9],[63,5],[64,1],[64,10],[65,1],[65,6],[66,1],[66,8],[67,1],[67,13],[67,27],[68,17],[68,43],[69,9],[69,36],[70,11],[70,41],[71,11],[72,1],[72,14],[73,1],[73,20],[74,19],[74,48],[75,20],[76,6],[76,26],[77,20],[78,1],[78,31],[79,17],[80,1],[80,41],[82,1],[83,5],[83,34],[84,25],[86,1],[87,11],[88,23],[89,23],[90,19],[92,10],[94,3],[96,13],[98,6],[100,6],[103,1],[106,1],[109,1],[112,1]];
+  // erste Seite und Zahl der Verse je Sure (aus den Seitendaten)
+  var KSURA = {"1":[1,7],"2":[2,286],"3":[50,200],"4":[77,176],"5":[106,120],"6":[128,165],"7":[151,206],"8":[177,75],"9":[187,129],"10":[208,109],"11":[221,123],"12":[235,111],"13":[249,43],"14":[255,52],"15":[262,99],"16":[267,128],"17":[282,111],"18":[293,110],"19":[305,98],"20":[312,135],"21":[322,112],"22":[332,78],"23":[342,118],"24":[350,64],"25":[359,77],"26":[367,227],"27":[377,93],"28":[385,88],"29":[396,69],"30":[404,60],"31":[411,34],"32":[415,30],"33":[418,73],"34":[428,54],"35":[434,45],"36":[440,83],"37":[446,182],"38":[453,88],"39":[458,75],"40":[467,85],"41":[477,54],"42":[483,53],"43":[489,89],"44":[496,59],"45":[499,37],"46":[502,35],"47":[507,38],"48":[511,29],"49":[515,18],"50":[518,45],"51":[520,60],"52":[523,49],"53":[526,62],"54":[528,55],"55":[531,78],"56":[534,96],"57":[537,29],"58":[542,22],"59":[545,24],"60":[549,13],"61":[551,14],"62":[553,11],"63":[554,11],"64":[556,18],"65":[558,12],"66":[560,12],"67":[562,30],"68":[564,52],"69":[566,52],"70":[568,44],"71":[570,28],"72":[572,28],"73":[574,20],"74":[575,56],"75":[577,40],"76":[578,31],"77":[580,50],"78":[582,40],"79":[583,46],"80":[585,42],"81":[586,29],"82":[587,19],"83":[587,36],"84":[589,25],"85":[590,22],"86":[591,17],"87":[591,19],"88":[592,26],"89":[593,30],"90":[594,20],"91":[595,15],"92":[595,21],"93":[596,11],"94":[596,8],"95":[597,8],"96":[597,19],"97":[598,5],"98":[598,8],"99":[599,8],"100":[599,11],"101":[600,11],"102":[600,8],"103":[601,3],"104":[601,9],"105":[601,5],"106":[602,4],"107":[602,7],"108":[602,3],"109":[603,6],"110":[603,3],"111":[603,5],"112":[604,4],"113":[604,5],"114":[604,6]};
+  var KNAME_AR = { 1: 'الفَاتِحَةِ', 2: 'البَقَرَةِ', 3: 'آلِ عِمْرَانَ', 4: 'النِّسَاءِ', 5: 'المَائِدَةِ', 6: 'الأَنْعَامِ', 7: 'الأَعْرَافِ', 8: 'الأَنْفَالِ', 9: 'التَّوْبَةِ', 10: 'يُونُسَ', 11: 'هُودٍ', 12: 'يُوسُفَ', 13: 'الرَّعْدِ', 14: 'إِبْرَاهِيمَ', 15: 'الحِجْرِ', 16: 'النَّحْلِ', 17: 'الإِسْرَاءِ', 18: 'الكَهْفِ', 19: 'مَرْيَمَ', 20: 'طه', 21: 'الأَنْبِيَاءِ', 22: 'الحَجِّ', 23: 'المُؤْمِنُونَ', 24: 'النُّورِ', 25: 'الفُرْقَانِ', 26: 'الشُّعَرَاءِ', 27: 'النَّمْلِ', 28: 'القَصَصِ', 29: 'العَنْكَبُوتِ', 30: 'الرُّومِ', 31: 'لُقْمَانَ', 32: 'السَّجْدَةِ', 33: 'الأَحْزَابِ', 34: 'سَبَإٍ', 35: 'فَاطِرٍ', 36: 'يسٓ', 37: 'الصَّافَّاتِ', 38: 'صٓ', 39: 'الزُّمَرِ', 40: 'غَافِرٍ', 41: 'فُصِّلَتْ', 42: 'الشُّورَى', 43: 'الزُّخْرُفِ', 44: 'الدُّخَانِ', 45: 'الجَاثِيَةِ', 46: 'الأَحْقَافِ', 47: 'مُحَمَّدٍ', 48: 'الفَتْحِ', 49: 'الحُجُرَاتِ', 50: 'قٓ', 51: 'الذَّارِيَاتِ', 52: 'الطُّورِ', 53: 'النَّجْمِ', 54: 'القَمَرِ', 55: 'الرَّحْمَنِ', 56: 'الوَاقِعَةِ', 57: 'الحَدِيدِ', 58: 'المُجَادَلَةِ', 59: 'الحَشْرِ', 60: 'المُمْتَحَنَةِ', 61: 'الصَّفِّ', 62: 'الجُمُعَةِ', 63: 'المُنَافِقُونَ', 64: 'التَّغَابُنِ', 65: 'الطَّلَاقِ', 66: 'التَّحْرِيمِ', 67: 'المُلْكِ', 68: 'القَلَمِ', 69: 'الحَاقَّةِ', 70: 'المَعَارِجِ', 71: 'نُوحٍ', 72: 'الجِنِّ', 73: 'المُزَّمِّلِ', 74: 'المُدَّثِّرِ', 75: 'القِيَامَةِ', 76: 'الإِنْسَانِ', 77: 'المُرْسَلَاتِ', 78: 'النَّبَإِ', 79: 'النَّازِعَاتِ', 80: 'عَبَسَ', 81: 'التَّكْوِيرِ', 82: 'الانْفِطَارِ', 83: 'المُطَفِّفِينَ', 84: 'الانْشِقَاقِ', 85: 'البُرُوجِ', 86: 'الطَّارِقِ', 87: 'الأَعْلَى', 88: 'الغَاشِيَةِ', 89: 'الفَجْرِ', 90: 'البَلَدِ', 91: 'الشَّمْسِ', 92: 'اللَّيْلِ', 93: 'الضُّحَى', 94: 'الشَّرْحِ', 95: 'التِّينِ', 96: 'العَلَقِ', 97: 'القَدْرِ', 98: 'البَيِّنَةِ', 99: 'الزَّلْزَلَةِ', 100: 'العَادِيَاتِ', 101: 'القَارِعَةِ', 102: 'التَّكَاثُرِ', 103: 'العَصْرِ', 104: 'الهُمَزَةِ', 105: 'الفِيلِ', 106: 'قُرَيْشٍ', 107: 'المَاعُونِ', 108: 'الكَوْثَرِ', 109: 'الكَافِرُونَ', 110: 'النَّصْرِ', 111: 'المَسَدِ', 112: 'الإِخْلَاصِ', 113: 'الفَلَقِ', 114: 'النَّاسِ' };
+  var KAUDIO = 'https://everyayah.com/data/Husary_128kbps/', KAUDIO2 = 'https://everyayah.com/data/Husary_64kbps/', KREC = 'Maḥmūd Khalīl al-Ḥuṣarī';
+  function kUrl(s, a) { return KAUDIO + pad(s, 3) + pad(a, 3) + '.mp3'; }
+  // Schrift: Diyanet (türkischer Mushaf, Shaikh Hamdullah) oder Madinah-Mushaf. Standard: Diyanet.
+  var KDIY = store('elifba-kfont') !== 'm';
+  var KBOOK = store('elifba-kbook') !== '0';               // Diyanet: Zeilen wie im gedruckten Mushaf (15 Zeilen)
+  var KZOOM = +(store('elifba-kzoom') || 1) || 1;          // Lupe: 1 … 2.5
+  var kWordCache = {};
+  function kWords(k) {
+    if (kWordCache[k]) return kWordCache[k];
+    var seg = window.DIY[K.set][k] || [], out = [''], used = {};
+    seg.forEach(function (g) {
+      var txt = typeof g === 'string' ? g : g[0], r = typeof g === 'string' ? 0 : g[1];
+      txt.split(/( )/).forEach(function (part) {
+        if (part === ' ') { if (out[out.length - 1] !== '') out.push(''); return; }
+        if (!part) return;
+        out[out.length - 1] += r ? '<i class="r' + r + '">' + part + '</i>' : part;
+      });
+      if (r) used[r] = 1;
+    });
+    if (out[out.length - 1] === '') out.pop();
+    return (kWordCache[k] = { w: out, used: used });
+  }
+  function kDiyBook(p) {
+    var Ls = window.DIYL[K.set][p], h = '', used = {};
+    Ls.forEach(function (l) {
+      if (l[0] === 'h') { h += '<div class="dh"><button class="ksura" data-s="' + l[1] + '" aria-label="Sure ' + esc(sname(l[1])) + ' anhören"><span class="ar">سُورَةُ ' + (KNAME_AR[l[1]] || '') + '</span></button></div>'; return; }
+      if (l[0] === 'b') { h += '<div class="db"><button class="kbas" data-s="' + l[1] + '" aria-label="Basmala anhören">' + KDBAS + '</button></div>'; return; }
+      var parts = [];
+      l[1].forEach(function (x) {
+        var W = kWords(x[0]); for (var u in W.used) used[u] = 1;
+        for (var i = x[1]; i < x[2]; i++) parts.push('<span class="t" data-a="' + x[0] + '">' + W.w[i] + '</span>');
+        if (x[2] >= W.w.length) parts.push('<span class="dn" data-a="' + x[0] + '" role="button" aria-label="Vers ' + x[0] + ' anhören">\u06dd' + kArNum(x[0].split(':')[1]) + '</span>');
+      });
+      h += '<div class="dl">' + parts.join('') + '</div>';
+    });
+    K.used = used;
+    return h;
+  }
+  // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
+  function kFitD() {
+    var pg = app.querySelector('.dpage'); if (!pg) return;
+    var wrap = pg.parentNode, avail = wrap.clientWidth - 2;
+    if (!pg.classList.contains('book')) { pg.style.fontSize = (24 * KZOOM).toFixed(1) + 'px'; pg.style.width = ''; return; }
+    pg.style.fontSize = '20px'; pg.classList.add('meas');
+    var mx = 0; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { mx = Math.max(mx, l.scrollWidth); });
+    pg.classList.remove('meas');
+    var pad = 0.08 * 20 * 2, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
+    pg.style.fontSize = fs.toFixed(2) + 'px';
+    pg.style.width = KZOOM > 1 ? Math.round(avail * KZOOM) + 'px' : '';
+    wrap.classList.toggle('zoomed', KZOOM > 1);
+  }
+  window.addEventListener('resize', function () { if (KDIY) kFitD(); });
+  var KDBAS = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ";
+  var KDRULE = ['', 'M.T.', 'M.Mut.', 'M.Mun.', 'M.Lazım', 'İ.M.Günne', 'İ.B.Günne', 'İklab', 'İhfa', 'Dudak İ.', 'İ.Misl.', 'İ.Mütec.', 'İ.Mütek.', 'Kalkale'];
+  (function () {
+    var css = '';
+    for (var i = 1; i < KDRULE.length; i++) { var r = D.rules[KDRULE[i]]; if (r) css += 'html.tj .dpage i.r' + i + '{color:' + r.color + '}html.dark.tj .dpage i.r' + i + '{color:' + r.color + ';filter:brightness(1.7)}'; }
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  })();
+  function kArNum(n) { return String(n).replace(/\d/g, function (d) { return String.fromCharCode(0x660 + +d); }); }
+  var kdLoading = {};
+  function kLoadD(set, cb) {
+    if (window.DIY && window.DIY[set]) return cb(true);
+    if (!kdLoading[set]) {
+      kdLoading[set] = [];
+      var sc = document.createElement('script'); sc.src = 'koran/d' + set + '.js?v=d2';
+      var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
+      sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
+      document.head.appendChild(sc);
+    }
+    kdLoading[set].push(cb);
+  }
+  function kReady(set) { return KDIY ? !!(window.DIY && window.DIY[set]) : !!(window.MUSHAF && window.MUSHAF[set] && kFontDone.ready && kFontDone.ready[set]); }
+  function kLoadAny(set, cb) { if (KDIY) kLoadD(set, cb); else kLoad(set, cb); }
+  // Verse, die auf Seite p beginnen
+  function kStartList(p) {
+    var out = [], x = KSTART[p - 1], y = KSTART[p] || [115, 1], s = x[0], a = x[1];
+    while (s < y[0] || (s === y[0] && a < y[1])) { out.push([s, a]); a++; if (a > KSURA[s][1]) { s++; a = 1; if (!KSURA[s]) break; } }
+    return out;
+  }
+  function kDiyPage(p) {
+    var V = window.DIY[K.set], A = kStartList(p), h = '', open = false, used = {};
+    A.forEach(function (x) {
+      var s = x[0], a = x[1];
+      if (a === 1) {
+        if (open) { h += '</p>'; open = false; }
+        h += '<div class="dh"><button class="ksura" data-s="' + s + '" aria-label="Sure ' + esc(sname(s)) + ' anhören"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + '</span></button></div>';
+        if (s !== 1 && s !== 9) h += '<div class="db"><button class="kbas" data-s="' + s + '" aria-label="Basmala anhören">' + KDBAS + '</button></div>';
+      }
+      if (!open) { h += '<p class="dtx">'; open = true; }
+      var seg = V[s + ':' + a] || [];
+      h += '<span class="t" data-a="' + s + ':' + a + '">' + seg.map(function (g) { if (typeof g === 'string') return g; used[g[1]] = 1; return '<i class="r' + g[1] + '">' + g[0] + '</i>'; }).join('') + '</span> <span class="dn" data-a="' + s + ':' + a + '" role="button" aria-label="Vers ' + s + ':' + a + ' anhören">\u06dd' + kArNum(a) + '</span> ';
+    });
+    if (open) h += '</p>';
+    K.used = used;
+    return h;
+  }
+  var KDESC = {
+    'M.T.': 'Natürliche Dehnung: Elif nach Fetha, Vav nach Damme oder Ye nach Kesra ohne Hamza oder Sukun danach. 2 Zählzeiten (1 Elif) dehnen.',
+    'M.Mut.': 'Dehnungsbuchstabe und Hamza im selben Wort. Pflicht: 4 bis 5 Zählzeiten dehnen.',
+    'M.Mun.': 'Dehnungsbuchstabe am Wortende, Hamza am Anfang des nächsten Wortes. 4 bis 5 Zählzeiten dehnen (2 sind auch erlaubt).',
+    'M.Lazım': 'Nach dem Dehnungsbuchstaben folgt ein fester Sukun oder eine Şedde. Immer 6 Zählzeiten (3 Elif) dehnen.',
+    'İ.M.Günne': 'Sakines Nun oder Tanwin vor ي ن م و: das Nun verschmilzt mit dem nächsten Buchstaben, mit Ghunna (Nasalklang) ca. 2 Zählzeiten.',
+    'İ.B.Günne': 'Sakines Nun oder Tanwin vor ل oder ر: das Nun verschmilzt ganz, ohne Ghunna.',
+    'İklab': 'Sakines Nun oder Tanwin vor ب: das Nun wird zu einem leisen Mim, mit Ghunna.',
+    'İhfa': 'Sakines Nun oder Tanwin vor einem der 15 İhfa-Buchstaben: das Nun wird versteckt, durch die Nase mit Ghunna gelesen.',
+    'Dudak İ.': 'Sakines Mim vor ب: das Mim wird leicht versteckt, Lippen schließen sanft, mit Ghunna.',
+    'İ.Misl.': 'Sakines Mim vor Mim: beide verschmelzen zu einem Mim mit Şedde, mit Ghunna.',
+    'İ.Mütec.': 'Zwei Buchstaben mit gleichem Austrittsort (z. B. ت und ط): der erste verschmilzt in den zweiten.',
+    'İ.Mütek.': 'Zwei Buchstaben mit nahem Austrittsort (z. B. ل und ر, ق und ك): der erste verschmilzt in den zweiten.',
+    'Kalkale': 'Bei ق ط ب ج د mit Sukun: der Buchstabe wird mit einem kurzen Nachprallen gelesen.'
+  };
+  function kLegend() {
+    if (!KDIY || !PREF.tj || !K.used) return '';
+    var seen = {}, items = [];
+    Object.keys(K.used).sort(function (a, b) { return a - b; }).forEach(function (i) {
+      var k = KDRULE[i], r = D.rules[k]; if (!r) return;
+      var key = r.color + (r.name || k); if (seen[key]) return; seen[key] = 1;
+      items.push('<button class="klg-i" data-k="' + esc(k) + '" aria-expanded="false"><i style="background:' + r.color + '"></i>' + esc(k) + ' <small>' + esc(r.name || '') + '</small></button>');
+    });
+    return items.length ? '<div class="klg" aria-label="Tajwīd-Regeln auf dieser Seite">' + items.join('') + '</div><div class="klg-d" hidden aria-live="polite"></div>' : '';
+  }
+  function kVerseRules(s, a) {
+    if (!KDIY || !window.DIY || !window.DIY[K.set]) return '';
+    var seg = window.DIY[K.set][s + ':' + a] || [], o = [];
+    seg.forEach(function (g) { if (typeof g !== 'string') { var k = KDRULE[g[1]]; if (o.indexOf(k) < 0) o.push(k); } });
+    return o.length ? 'Regeln: ' + o.join(', ') : '';
+  }
+  function kSetOf(p) { for (var k in KSETS) if (p >= KSETS[k].from && p <= KSETS[k].to) return k; return null; }
+  function kRef(s, a) { return sname(s) + ' ' + s + ':' + a; }
+  function kGet(k, def) { try { return JSON.parse(store(k) || 'null') || def; } catch (e) { return def; } }
+  function kMarks() { return kGet('elifba-k-marks', []); }
+  function kSaveMarks(m) { store('elifba-k-marks', JSON.stringify(m)); }
+
+  var kLoading = {};
+  function kLoad(set, cb) {
+    var M = window.MUSHAF || {};
+    if (M[set]) return kFonts(set, cb);
+    if (!kLoading[set]) {
+      kLoading[set] = [];
+      var sc = document.createElement('script'); sc.src = KSETS[set].file + '?v=m2';
+      sc.onload = function () { var l = kLoading[set]; kLoading[set] = null; kFonts(set, function () { l.forEach(function (f) { f(true); }); }); };
+      sc.onerror = function () { var l = kLoading[set]; kLoading[set] = null; l.forEach(function (f) { f(false); }); };
+      document.head.appendChild(sc);
+    }
+    kLoading[set].push(cb);
+  }
+  var kFontDone = {};
+  function kFonts(set, cb) {
+    var M = window.MUSHAF[set], css = '', jobs = [];
+    Object.keys(M.fonts).forEach(function (p) {
+      if (kFontDone[p]) { jobs.push(kFontDone[p]); return; }
+      var b = atob(M.fonts[p]), u = new Uint8Array(b.length);
+      for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      var ff = new FontFace('mp' + p, u.buffer);
+      document.fonts.add(ff);
+      kFontDone[p] = ff.load().catch(function () {});
+      jobs.push(kFontDone[p]);
+      // Farben: Tajwīd-Farben der Druckerei, oder schlicht in Schriftfarbe. Dunkel: Palette 1 der Schrift.
+      var plain = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15];
+      css += '@font-palette-values --k' + p + '{font-family:mp' + p + ';base-palette:0}' +
+        '@font-palette-values --kd' + p + '{font-family:mp' + p + ';base-palette:1}' +
+        '@font-palette-values --ks' + p + '{font-family:mp' + p + ';base-palette:0;override-colors:' + plain.map(function (i) { return i + ' #111111'; }).join(',') + ',12 #ffffff}' +
+        '@font-palette-values --ksd' + p + '{font-family:mp' + p + ';base-palette:1;override-colors:' + plain.map(function (i) { return i + ' #f2f2f2'; }).join(',') + ',12 #000000}' +
+        '.mp' + p + '{font-family:mp' + p + ';font-palette:--ks' + p + '}html.dark .mp' + p + '{font-palette:--ksd' + p + '}' +
+        'html.tj .mp' + p + '{font-palette:--k' + p + '}html.dark.tj .mp' + p + '{font-palette:--kd' + p + '}';
+    });
+    if (css) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+    Promise.all(jobs).then(function () { (kFontDone.ready = kFontDone.ready || {})[set] = 1; cb(true); });
+  }
+
+  var K = { set: null, page: 0, sel: null, mode: null, list: null, idx: -1, max: KMAX };
+  function kPageAyahs(p) {
+    if (KDIY) return kStartList(p);
+    var out = [], seen = {}, L = window.MUSHAF[kSetOf(p)].pages[p];
+    L.forEach(function (l) { if (l[0] === 'l') l[1].forEach(function (t) { var k = t[1] + ':' + t[2]; if (!seen[k]) { seen[k] = 1; out.push([t[1], t[2]]); } }); });
+    return out;
+  }
+  function kPageOf(s, a) {
+    if (!KSURA[s] || a < 1 || a > KSURA[s][1]) return 0;
+    var lo = 0, hi = KSTART.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1, x = KSTART[mid]; if (x[0] < s || x[0] === s && x[1] <= a) lo = mid; else hi = mid - 1; }
+    return lo + 1;
+  }
+  function kJuz(p) { var k = kSetOf(p); return k ? KSETS[k].juz : 0; }
+  // Seite zeigen; liegt sie in einem anderen Juz, erst dessen Datei laden
+  function kShow(p, dir, then) {
+    var set = kSetOf(p); if (!set) return;
+    if (kReady(set)) { K.set = set; kRender(p, dir); if (then) then(); return; }
+    kLoadAny(set, function (ok) {
+      if (!ok) { app.innerHTML = '<div class="stale"><b>Diese Koran-Seite konnte nicht geladen werden.</b> Bitte Internetverbindung prüfen.</div>'; return; }
+      K.set = set; kRender(p, dir); if (then) then();
+    });
+  }
+  function kPrefetch(p) {
+    [p + 2, p - 2].forEach(function (q) { var k = kSetOf(q); if (k && k !== K.set && !kReady(k)) kLoadAny(k, function () {}); });
+  }
+  function kPageSuras(p) { var o = []; kPageAyahs(p).forEach(function (x) { if (o.indexOf(x[0]) < 0) o.push(x[0]); }); return o; }
+  function kSave() { if (K.page) store('elifba-k', JSON.stringify({ p: K.page, s: K.sel ? K.sel[0] : 0, a: K.sel ? K.sel[1] : 0 })); }
+
+  function kLine(l, p) {
+    if (l[0] === 'h') return '<div class="ml mh-s"><button class="ksura" data-s="' + l[1] + '" aria-label="Sure ' + esc(sname(l[1])) + ' anhören"><span class="ar">سُورَةُ ' + (KNAME_AR[l[1]] || '') + '</span></button></div>';
+    if (l[0] === 'b') return '<div class="ml mb-s"><button class="kbas mp1" data-s="' + l[1] + '" aria-label="Basmala anhören">' + window.MUSHAF[K.set].basmala.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</button></div>';
+    var short = l[2] < K.max * 0.8;
+    return '<div class="ml' + (short ? ' short' : '') + '">' + l[1].map(function (t) {
+      return '<span class="t' + (t[3] ? ' e' : '') + '" data-a="' + t[1] + ':' + t[2] + '">' + t[0] + '</span>';
+    }).join('') + '</div>';
+  }
+  function kFit() {
+    var pg = app.querySelector('.mpage'); if (!pg || KDIY) return;
+    var w = pg.parentNode.clientWidth - 2 * 12, top = document.querySelector('.top');
+    var hAvail = window.innerHeight - (top ? top.offsetHeight : 0) - 190;
+    var fw = w / K.max, fh = hAvail / (15 * 1.8);
+    pg.style.setProperty('--kw', K.max.toFixed(3));
+    pg.style.fontSize = Math.max(12, Math.min(fw, Math.max(26, fh), 44)).toFixed(2) + 'px';
+  }
+  window.addEventListener('resize', kFit);
+
+  function kTitle(p) {
+    var su = kPageSuras(p).filter(function (s) { return KSURA[s] && KSURA[s][0] <= p; });
+    return su.map(sname).join(' · ');
+  }
+  // Seite 1 und 2 haben im Mushaf nur 8 Zeilen, mittig: leere Zeilen davor und danach
+  function kPad(n, after) { var k = 15 - n; if (k <= 0) return ''; k = after ? k - (k >> 1) : k >> 1; return new Array(k + 1).join('<div class="ml"></div>'); }
+  function kRender(p, dir) {
+    K.page = p; var set = K.set;
+    var L = KDIY ? null : window.MUSHAF[set].pages[p];
+    var h = '<div class="kbar"><a class="kback" href="koran/#" aria-label="Zur Übersicht">‹ Übersicht</a>' +
+      '<div class="ktitle"><b>' + esc(kTitle(p)) + '</b><small>Seite ' + p + ' · Juz ' + kJuz(p) + '</small></div>' +
+      '<button class="tb' + (PREF.tj ? ' on' : '') + '" id="k-col" aria-pressed="' + PREF.tj + '">Tajwīd-Farben</button></div>' +
+      '<div class="ktools"><button class="kbtn" id="k-page"><span class="play" aria-hidden="true">▶</span> Seite anhören</button>' +
+      '<button class="kbtn" id="k-sura"><span class="play" aria-hidden="true">▶</span> Sure anhören</button>' +
+      '<button class="kbtn" id="k-range"><span class="play" aria-hidden="true">▶</span> Von … bis</button>' +
+      '<button class="kbtn kfont" id="k-font" aria-label="Schrift wechseln">' + (KDIY ? 'Schrift: Diyanet' : 'Schrift: Medina') + '</button>' +
+      (KDIY ? '<button class="kbtn kfont' + (KBOOK ? ' on' : '') + '" id="k-book" aria-pressed="' + KBOOK + '">Wie im Buch</button>' : '') +
+      (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
+      '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? (KBOOK && window.DIYL && window.DIYL[set] ? kDiyBook(p) : kDiyPage(p)) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
+      '<div class="mno">' + arnum(p) + '</div></div></div>' + kLegend() +
+      '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
+      '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
+      '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
+      '<p class="hint kh">' + (KDIY ? 'Tipp auf das Verszeichen ۝, dann wird der Vers sofort vorgelesen. Tipp auf den Text, um ihn zu markieren. A+ vergrößert die Schrift.' : 'Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.') + '</p>';
+    app.innerHTML = h;
+    app.querySelector('.mpage').className += KDIY ? ' dpage' + (KBOOK ? ' book' : '') + (p <= 2 ? ' p12' : '') : ' mp' + p;
+    if (KDIY) kFitD(); else kFit(); kPaint(); kSave(); kPrefetch(p);
+    document.title = 'Koran · Seite ' + p + ' · Elif Ba Ikra';
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + '#p' + p);
+  }
+  function kPaint() {
+    var marks = kMarks(), sel = K.sel ? K.sel[0] + ':' + K.sel[1] : '', pl = K.list && K.idx >= 0 && K.list[K.idx] && !K.list[K.idx].bas ? K.list[K.idx].s + ':' + K.list[K.idx].a : '';
+    [].forEach.call(app.querySelectorAll('.mpage .t'), function (el) {
+      var a = el.dataset.a;
+      el.classList.toggle('sel', a === sel); el.classList.toggle('pl', a === pl); el.classList.toggle('mk', marks.indexOf(a) > -1);
+    });
+    var basPl = K.list && K.idx >= 0 && K.list[K.idx] && K.list[K.idx].bas ? K.list[K.idx].s : 0;
+    [].forEach.call(app.querySelectorAll('.kbas'), function (el) { el.classList.toggle('pl', +el.dataset.s === basPl); });
+    kBar();
+  }
+  function kGo(p, dir) {
+    if (p < 1 || p > KLAST || p === K.page) return;
+    kShow(p, dir, function () { window.scrollTo(0, 0); });
+  }
+
+  /* Abspielen: Liste aus Versen; vor Vers 1 einer Sure die Basmala (eigene Aufnahme 1:1) */
+  function kItems(from, untilS, untilA, withBas) {
+    var out = [], s = from[0], a = from[1];
+    while (true) {
+      if (!KSURA[s] || a > KSURA[s][1]) break;
+      if (a === 1 && withBas && s !== 9 && s !== 1) out.push({ bas: true, s: s });
+      out.push({ s: s, a: a });
+      if (s === untilS && a === untilA) break;
+      a++; if (a > KSURA[s][1]) { if (untilS === s) break; s++; a = 1; if (!KSURA[s]) break; }
+    }
+    return out;
+  }
+  function kStart(list, label) {
+    K.list = list; K.idx = 0; K.label = label;
+    var urls = list.map(function (x) { return x.bas ? kUrl(1, 1) : kUrl(x.s, x.a); });
+    current = null;
+    play(urls, '', KREC, document.createElement('span'));
+    onStep = function (left) {
+      if (left < 0) { K.idx = -1; kPaint(); return; }
+      K.idx = list.length - 1 - left; kFollow();
+    };
+    kFollow();
+  }
+  function kFollow() {
+    var x = K.list && K.list[K.idx]; if (!x) { kPaint(); return; }
+    var p = x.bas ? KSURA[x.s] && KSURA[x.s][0] : kPageOf(x.s, x.a);
+    if (!x.bas) K.sel = [x.s, x.a];
+    if (p && p !== K.page) { kShow(p, p > K.page ? 1 : -1, kFollowScroll); return; }
+    kFollowScroll();
+  }
+  function kFollowScroll() {
+    kSave(); kPaint();
+    var el = app.querySelector('.mpage .pl');
+    if (el) { var r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 170) window.scrollTo({ top: r.top + window.scrollY - window.innerHeight * 0.35, behavior: 'smooth' }); }
+  }
+  function kStop() { audio.pause(); K.list = null; K.idx = -1; onStep = null; }
+  function kOne(s, a) { kStart([{ s: s, a: a }], kRef(s, a)); }
+
+  /* Leiste unten: Vers ausgewählt oder Wiedergabe läuft */
+  function kBar() {
+    var bar = document.getElementById('kplayer'); if (!bar) return;
+    var x = K.sel, playing = K.list && K.idx >= 0;
+    if (!x && !playing) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var cur = playing ? K.list[K.idx] : null;
+    var t = cur && cur.bas ? 'Basmala · vor ' + sname(cur.s) : x ? kRef(x[0], x[1]) : '';
+    var marked = x && kMarks().indexOf(x[0] + ':' + x[1]) > -1;
+    bar.querySelector('.kp-t').textContent = t;
+    var vr = x ? kVerseRules(x[0], x[1]) : '';
+    bar.querySelector('.kp-s').textContent = playing ? (K.list.length > 1 ? K.label + ' · ' : '') + KREC + (audio.paused ? ' · pausiert' : '') : (vr || 'Vers ausgewählt');
+    var pb = bar.querySelector('#kp-play'); pb.textContent = playing && !audio.paused ? '❚❚' : '▶'; pb.setAttribute('aria-label', playing && !audio.paused ? 'Pause' : 'Vers anhören');
+    var mb = bar.querySelector('#kp-mark'); mb.classList.toggle('on', !!marked); mb.textContent = marked ? '★ Markiert' : '☆ Markieren'; mb.disabled = !x;
+    bar.querySelector('#kp-rate').textContent = (rate === 1 ? '1' : rate === 0.75 ? '¾' : '½') + '×';
+  }
+  function kNeighbour(d) {
+    var x = K.sel; if (!x) return null;
+    var s = x[0], a = x[1] + d;
+    if (a < 1) { s--; if (!KSURA[s] || !kSetOf(KSURA[s][0])) return null; a = KSURA[s][1]; }
+    if (a > KSURA[s][1]) { s++; a = 1; }
+    if (!KSURA[s] || !kPageOf(s, a)) return null;
+    return [s, a];
+  }
+  function kSelect(s, a, andPlay) {
+    K.sel = [s, a]; var p = kPageOf(s, a);
+    if (p && p !== K.page) kShow(p, p > K.page ? 1 : -1);
+    kSave(); kPaint();
+    if (andPlay) kOne(s, a);
+  }
+
+  function kBindPage() {
+    app.onclick = function (ev) {
+      var lg = ev.target.closest('.klg-i');
+      if (lg) {
+        var box = app.querySelector('.klg-d'), on = lg.getAttribute('aria-expanded') === 'true';
+        [].forEach.call(app.querySelectorAll('.klg-i'), function (b) { b.setAttribute('aria-expanded', 'false'); });
+        if (on) { box.hidden = true; return; }
+        lg.setAttribute('aria-expanded', 'true'); var rr = D.rules[lg.dataset.k] || {};
+        box.innerHTML = '<b style="color:' + rr.color + '">' + esc(lg.dataset.k) + ' · ' + esc(rr.name || '') + '</b><p>' + esc(KDESC[lg.dataset.k] || rr.short || '') + '</p>';
+        box.hidden = false; return;
+      }
+      var dn = ev.target.closest('.mpage .dn, .mpage .t.e');
+      if (dn) { var q = dn.dataset.a.split(':'); kSelect(+q[0], +q[1], true); return; }
+      var t = ev.target.closest('.mpage .t');
+      if (t) { var k = t.dataset.a.split(':'); var same = K.sel && K.sel[0] === +k[0] && K.sel[1] === +k[1]; kSelect(+k[0], +k[1], false); if (same) kOne(+k[0], +k[1]); return; }
+      var hs = ev.target.closest('.ksura'); if (hs) { var s = +hs.dataset.s; kStart(kItems([s, 1], s, KSURA[s][1], true), 'Ganze Sure ' + sname(s)); return; }
+      var bs = ev.target.closest('.kbas'); if (bs) { K.sel = null; kStart([{ bas: true, s: +bs.dataset.s }], 'Basmala'); return; }
+      var id = ev.target.closest('button, a') && ev.target.closest('button, a').id;
+      if (id === 'k-next') kGo(K.page + 1, 1);
+      else if (id === 'k-prev') kGo(K.page - 1, -1);
+      else if (id === 'k-col') { PREF.tj = !PREF.tj; store('elifba-tj', PREF.tj ? '1' : '0'); applyPrefs(); if (KDIY) { var y = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y); } else { var b = document.getElementById('k-col'); b.classList.toggle('on', PREF.tj); b.setAttribute('aria-pressed', String(PREF.tj)); } }
+      else if (id === 'k-book') { KBOOK = !KBOOK; store('elifba-kbook', KBOOK ? '1' : '0'); kRender(K.page, 0); }
+      else if (id === 'k-zm' || id === 'k-zp') {
+        KZOOM = Math.max(1, Math.min(2.5, Math.round((KZOOM + (id === 'k-zp' ? 0.25 : -0.25)) * 100) / 100)); store('elifba-kzoom', String(KZOOM));
+        kFitD(); var zm = document.getElementById('k-zm'), zp = document.getElementById('k-zp'); zm.disabled = KZOOM <= 1; zp.disabled = KZOOM >= 2.5;
+        var w = app.querySelector('.mwrap'); if (w) w.scrollLeft = w.scrollWidth;
+      }
+      else if (id === 'k-font') { KDIY = !KDIY; store('elifba-kfont', KDIY ? 'd' : 'm'); var pp = K.page; K.page = 0; K.max = KMAX; kShow(pp, 0); }
+      else if (id === 'k-page') { var A = kPageAyahs(K.page); kStart(kItems(A[0], A[A.length - 1][0], A[A.length - 1][1], true), 'Seite ' + K.page); }
+      else if (id === 'k-sura') {
+        var su = K.sel ? K.sel[0] : kPageSuras(K.page).filter(function (s) { return KSURA[s][0] === K.page; })[0] || kPageSuras(K.page)[0];
+        if (!kPageOf(su, 1)) su = kPageSuras(K.page).filter(function (s) { return kPageOf(s, 1); })[0];
+        if (!su) return;
+        kStart(kItems([su, 1], su, KSURA[su][1], true), 'Ganze Sure ' + sname(su));
+      }
+      else if (id === 'k-pos') kPicker();
+      else if (id === 'k-range') kRange();
+    };
+  }
+  // Surennamen, die auf einer Seite beginnen (ohne Seitendaten)
+  function kStarts(p) { var o = []; for (var ss in KSURA) if (KSURA[ss][0] === p) o.push(sname(+ss)); return o.join(' · '); }
+  function kPickTitle(p) { var x = KSTART[p - 1]; return kStarts(p) || (x ? sname(x[0]) + ' ' + x[0] + ':' + x[1] : ''); }
+  /* Von–bis anhören: Sure und Vers frei wählen, auch über mehrere Suren; jeden Vers auf Wunsch mehrmals */
+  function kRange() {
+    var A = kPageAyahs(K.page), x = K.sel || A[0], last = kGet('elifba-k-range', null);
+    var f = x, t = [x[0], KSURA[x[0]][1]], rep = last && last.r || 1;
+    var v = document.createElement('div'); v.className = 'steplist';
+    var suraOpts = function (sel) { var o = ''; for (var i = 1; i <= 114; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + ' · ' + esc(sname(i)) + '</option>'; return o; };
+    var ayaOpts = function (s, sel) { var o = ''; for (var i = 1; i <= KSURA[s][1]; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>Vers ' + i + '</option>'; return o; };
+    v.innerHTML = '<div class="sl-in krange"><b>Von … bis anhören</b>' +
+      '<label>Von</label><div class="krow"><select id="kr-fs">' + suraOpts(f[0]) + '</select><select id="kr-fa">' + ayaOpts(f[0], f[1]) + '</select></div>' +
+      '<label>Bis</label><div class="krow"><select id="kr-ts">' + suraOpts(t[0]) + '</select><select id="kr-ta">' + ayaOpts(t[0], t[1]) + '</select></div>' +
+      '<label>Jeden Vers</label><div class="krow"><select id="kr-r">' + [1, 2, 3, 5, 7, 10].map(function (n) { return '<option value="' + n + '"' + (n === rep ? ' selected' : '') + '>' + n + '× anhören</option>'; }).join('') + '</select></div>' +
+      '<p class="kr-msg" aria-live="polite"></p>' +
+      '<button class="kr-go">▶ Abspielen</button><button class="sl-x">Schließen</button></div>';
+    document.body.appendChild(v);
+    var $ = function (id) { return v.querySelector('#' + id); };
+    $('kr-fs').onchange = function () { var s = +this.value; $('kr-fa').innerHTML = ayaOpts(s, 1); if (+$('kr-ts').value < s) { $('kr-ts').value = s; $('kr-ta').innerHTML = ayaOpts(s, KSURA[s][1]); } };
+    $('kr-ts').onchange = function () { var s = +this.value; $('kr-ta').innerHTML = ayaOpts(s, KSURA[s][1]); };
+    v.onclick = function (ev) {
+      if (ev.target.classList.contains('kr-go')) {
+        var fs = +$('kr-fs').value, fa = +$('kr-fa').value, ts = +$('kr-ts').value, ta = +$('kr-ta').value, r = +$('kr-r').value;
+        if (ts < fs || (ts === fs && ta < fa)) { v.querySelector('.kr-msg').textContent = '„Bis“ muss nach „Von“ liegen.'; return; }
+        store('elifba-k-range', JSON.stringify({ r: r }));
+        var items = kItems([fs, fa], ts, ta, true), out = [];
+        items.forEach(function (it) { for (var i = 0; i < (it.bas ? 1 : r); i++) out.push(it); });
+        v.remove();
+        kStart(out, kRef(fs, fa) + ' bis ' + kRef(ts, ta) + (r > 1 ? ' · je ' + r + '×' : ''));
+      } else if (ev.target === v || ev.target.classList.contains('sl-x')) v.remove();
+    };
+  }
+  function kPicker() {
+    var v = document.createElement('div'); v.className = 'steplist';
+    var fill = function (set) {
+      var S = KSETS[set];
+      var h = '<div class="sl-in"><b>Seite wählen · ' + esc(S.name) + ' · Seite ' + S.from + ' bis ' + S.to + '</b>' +
+        '<div class="kjnav"><button data-j="' + (S.juz - 1) + '"' + (S.juz <= 1 ? ' style="visibility:hidden"' : '') + '>‹ ' + (S.juz - 1) + '. Juz</button>' +
+        '<button data-j="' + (S.juz + 1) + '"' + (S.juz >= 30 ? ' style="visibility:hidden"' : '') + '>' + (S.juz + 1) + '. Juz ›</button></div><div class="kgrid">';
+      for (var p = S.from; p <= S.to; p++) h += '<button data-p="' + p + '"' + (p === K.page ? ' class="on"' : '') + '><b>' + p + '</b><small>' + esc(kPickTitle(p)) + '</small></button>';
+      v.innerHTML = h + '</div><button class="sl-x">Schließen</button></div>';
+    };
+    fill(kSetOf(K.page));
+    document.body.appendChild(v);
+    v.onclick = function (ev) {
+      var b = ev.target.closest('button[data-p]'), j = ev.target.closest('button[data-j]');
+      if (b) { v.remove(); kGo(+b.dataset.p, +b.dataset.p > K.page ? 1 : -1); }
+      else if (j) { fill(String(+j.dataset.j)); var sc = v.querySelector('.sl-in'); if (sc) sc.scrollTop = 0; }
+      else if (ev.target === v || ev.target.classList.contains('sl-x')) v.remove();
+    };
+  }
+  function kPlayerEl() {
+    var bar = document.getElementById('kplayer'); if (bar) return bar;
+    bar = document.createElement('div'); bar.id = 'kplayer'; bar.className = 'kplayer'; bar.hidden = true;
+    bar.innerHTML = '<div class="kp-top"><div class="kp-i"><span class="kp-t"></span><span class="kp-s"></span></div>' +
+      '<button class="kp-c" id="kp-mark">☆ Markieren</button><button class="kp-c kp-x" id="kp-x" aria-label="Schließen">✕</button></div>' +
+      '<div class="kp-row"><button class="kp-b" id="kp-prev" aria-label="Vorheriger Vers">⏮</button>' +
+      '<button class="kp-b" id="kp-again" aria-label="Vers noch einmal">↺</button>' +
+      '<button class="kp-b kp-main" id="kp-play" aria-label="Vers anhören">▶</button>' +
+      '<button class="kp-b" id="kp-next" aria-label="Nächster Vers">⏭</button>' +
+      '<button class="kp-b kp-txt" id="kp-from" aria-label="Ab hier weiter anhören">Ab hier</button>' +
+      '<button class="kp-b kp-txt" id="kp-rate" aria-label="Tempo">1×</button></div>';
+    document.body.appendChild(bar);
+    bar.onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var playing = K.list && K.idx >= 0, x = K.sel;
+      if (b.id === 'kp-x') { kStop(); K.sel = null; kPaint(); kSave(); }
+      else if (b.id === 'kp-play') {
+        if (playing) { if (audio.paused) audio.play(); else audio.pause(); }
+        else if (x) kOne(x[0], x[1]);
+      }
+      else if (b.id === 'kp-again') { if (playing && K.list.length === 1 || !playing) { if (x) kOne(x[0], x[1]); } else { audio.currentTime = 0; audio.play(); } }
+      else if (b.id === 'kp-prev' || b.id === 'kp-next') {
+        var n = kNeighbour(b.id === 'kp-next' ? 1 : -1); if (!n) return;
+        var cont = playing && K.list.length > 1;
+        kSelect(n[0], n[1], false);
+        if (cont) kStart(kItems(n, n[0], KSURA[n[0]][1], true), 'Ab ' + kRef(n[0], n[1]));
+        else if (playing) kOne(n[0], n[1]);
+      }
+      else if (b.id === 'kp-from') { if (x) kStart(kItems(x, x[0], KSURA[x[0]][1], false), 'Ab ' + kRef(x[0], x[1])); }
+      else if (b.id === 'kp-mark') {
+        if (!x) return; var m = kMarks(), k = x[0] + ':' + x[1], i = m.indexOf(k);
+        if (i > -1) m.splice(i, 1); else m.push(k);
+        kSaveMarks(m); kPaint();
+      }
+      else if (b.id === 'kp-rate') { setRate(rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1); kBar(); }
+    };
+    ['play', 'pause', 'ended'].forEach(function (e) { audio.addEventListener(e, function () { if (view === 'koran') setTimeout(kBar, 0); }); });
+    // Lädt eine Versaufnahme nicht, derselbe Vers von al-Ḥuṣarī aus der zweiten Fassung (64 kbps)
+    audio.addEventListener('error', function () {
+      var src = audio.currentSrc || audio.src || '';
+      if (view === 'koran' && src.indexOf(KAUDIO) === 0) { audio.src = KAUDIO2 + src.slice(KAUDIO.length); audio.playbackRate = rate; audio.play().catch(function () {}); }
+    });
+    return bar;
+  }
+  function kSwipe() {
+    var sx = 0, sy = 0, st = 0;
+    app.addEventListener('touchstart', function (e) { if (e.touches.length !== 1 || !e.target.closest('.mwrap')) { st = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+    app.addEventListener('touchend', function (e) {
+      if (!st || !K.page || (KDIY && KZOOM > 1)) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; st = 0;
+      // wie in einem arabischen Buch: nach rechts wischen = nächste Seite
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 50) kGo(K.page + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1);
+    }, { passive: true });
+    document.addEventListener('keydown', function (e) {
+      if (!K.page || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowLeft') kGo(K.page + 1, 1); else if (e.key === 'ArrowRight') kGo(K.page - 1, -1);
+    });
+  }
+
+  function kHome() {
+    K.page = 0; K.sel = null; kBar();
+    var last = kGet('elifba-k', null), marks = kMarks();
+    var h = '<div class="khead"><h1>Koran</h1><p class="hint">Alle 114 Suren in der Schrift des Diyanet-Mushafs, mit Tajwīd-Farben wie im Heft. Jeder Vers zum Anhören.</p></div>';
+    if (last && last.p) h += '<a class="resume" href="koran/#p' + last.p + '"><b>Weiterlesen</b><small>Seite ' + last.p + (last.s ? ' · ' + esc(kRef(last.s, last.a)) : '') + '</small></a>';
+    h += '<section class="ksec"><h2>Der ganze Koran · 114 Suren · 604 Seiten</h2><div class="seg ktabs" data-name="ktab"><button data-v="s" class="on">Suren</button><button data-v="p">Juz</button></div><ul class="list ksl">';
+    for (var s = 1; s <= 114; s++) h += '<li><a href="koran/#s' + s + '"><span class="num">' + s + '</span><span class="t">' + esc(sname(s)) + '<small>' + KSURA[s][1] + ' Verse · Seite ' + KSURA[s][0] + '</small></span><span class="ar">' + KNAME_AR[s] + '</span></a></li>';
+    h += '</ul><ul class="list kpl" hidden>';
+    for (var j = 1; j <= 30; j++) { var S = KSETS[j], x = KSTART[S.from - 1]; h += '<li><a href="koran/#p' + S.from + '"><span class="num">' + j + '</span><span class="t">' + j + '. Juz<small>Seite ' + S.from + ' bis ' + S.to + ' · ab ' + esc(kRef(x[0], x[1])) + '</small></span></a></li>'; }
+    h += '</ul></section>';
+    if (marks.length) h += '<section class="ksec"><h2>Markierte Verse</h2><ul class="list">' + marks.map(function (k) { var x = k.split(':'); return '<li><a href="koran/#a' + k + '"><span class="num">★</span><span class="t">' + esc(kRef(+x[0], +x[1])) + '<small></small></span></a></li>'; }).join('') + '</ul></section>';
+    h += '<footer>Diyanet-Schrift: Shaikh Hamdullah Mushaf (Muhammet Abay), Text wie im Mushaf der Diyanet. Tajwīd-Stellen: cpfair/quran-tajweed (CC BY 4.0). Medina-Schrift: King-Fahd-Druckerei (Ausgabe 1441, über das Quranic Universal Library). Seitenzahlen wie im Madinah-Mushaf. Rezitation: ' + KREC + ' (everyayah.com).</footer>';
+    app.innerHTML = h; app.onclick = null;
+    document.title = 'Koran · Elif Ba Ikra';
+    var tabs = app.querySelector('.ktabs');
+    tabs.onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      [].forEach.call(tabs.children, function (x) { x.classList.toggle('on', x === b); });
+      app.querySelector('.ksl').hidden = b.dataset.v !== 's'; app.querySelector('.kpl').hidden = b.dataset.v !== 'p';
+      store('elifba-ktab', b.dataset.v);
+    };
+    if (store('elifba-ktab') === 'p') tabs.children[1].click();
+    // markierte Verse: Seite dazuschreiben
+    if (marks.length) marks.forEach(function (k, i) {
+      var x = k.split(':'), el = app.querySelectorAll('.ksec:last-of-type small')[i], p = kPageOf(+x[0], +x[1]);
+      if (el && p) el.textContent = 'Seite ' + p;
+    });
+  }
+  function koranRoute() {
+    var hsh = (location.hash || '').slice(1), m, p = 0, sel = null;
+    if ((m = /^p(\d+)$/.exec(hsh))) p = +m[1];
+    else if ((m = /^s(\d+)$/.exec(hsh)) && KSURA[m[1]]) p = KSURA[m[1]][0];
+    else if ((m = /^a(\d+):(\d+)$/.exec(hsh)) && KSURA[m[1]]) { sel = [+m[1], +m[2]]; p = kPageOf(sel[0], sel[1]) || KSURA[m[1]][0]; }
+    var set = kSetOf(p);
+    if (!set) { kHome(); return; }
+    app.innerHTML = '<p class="hint kload">Seite wird geladen …</p>';
+    kLoadAny(set, function (ok) {
+      if (!ok) { app.innerHTML = '<div class="stale"><b>Die Koran-Seiten fehlen (' + esc(KSETS[set].file) + ').</b> Beim Hochladen auf GitHub muss der Ordner „koran“ mit allen 31 Dateien dabei sein. Ohne Internet gehen nur die Seiten, die schon einmal geladen wurden.</div>'; return; }
+      K.set = set; K.max = KMAX;
+      K.sel = sel; kBindPage(); kRender(p, 0);
+    });
+  }
+  function koranPage() {
+    kPlayerEl(); kSwipe();
+    document.getElementById('player').classList.add('koff');
+    window.addEventListener('hashchange', function () { if (!/^#p\d+$/.test(location.hash) || +location.hash.slice(2) !== K.page) koranRoute(); });
+    koranRoute();
+  }
+
+  /* ---------- Sprung zu einer Übung (QR-Code neben der Aufgabe im Heft) ---------- */
+  function exercise() {
+    var k = (location.hash || '').replace('#', '');
+    if (!k) return;
+    var el = document.getElementById(k) || document.getElementById(k.replace(/-\d+$/, '')) || document.getElementById('heft');
+    if (!el) return;
+    if (el.classList.contains('hs')) el.classList.add('hl');
+    setTimeout(function () { scrollToId(el.id); }, 120);
+  }
+  window.addEventListener('hashchange', function () { if (view !== 'koran') exercise(); });
+
+  /* ---------- Übersicht: sechs Stufen zum Aufklappen, die aktuelle ist offen ---------- */
+  var STAGES = [
+    { t: 'Erste Schritte', d: 'Tajwīd, Istiʿāḏa, Basmala, Buchstaben', from: 0, to: 1 },
+    { t: 'Lesen lernen', d: 'Rā’, Dehnung, Sukūn, Shadda', from: 2, to: 9 },
+    { t: 'Dehnung und Nūn-Regeln', d: 'Madd, Tanwīn, Idghām, Iqlāb, Ikhfā’', from: 10, to: 17 },
+    { t: 'Weitere Regeln', d: 'Qalqala, Mīm sākina, Verschmelzen', from: 18, to: 25 },
+    { t: 'Besondere Zeichen', d: 'Kurze Sonderfälle im Muṣḥaf', from: 26, to: 31 },
+    { t: 'Wissen und Praxis', d: 'Anhalten, einzelne Buchstaben, zehn Suren', from: 32, to: 36 }
+  ];
+  function overview() {
+    var done = getDone(), n = D.lessons.filter(function (l) { return done[l.id]; }).length;
+    var last = lastPos(), nextL = D.lessons.filter(function (l) { return !done[l.id]; })[0] || null;
+    var go = last && !done[last.L.id] ? last.L : (nextL || D.lessons[0]);
+    var h = '<div class="hero"><span class="ar">اِقْرَأْ</span><h1>Elif Ba Ikra</h1>' +
+      '<a class="resume" href="l/' + go.id + '/"><b>' + (last ? 'Weiter lernen' : 'Jetzt anfangen') + '</b><small>' + (go.id ? 'Lektion ' + go.id + ' · ' : '') + esc(go.title) + '</small></a>' +
+      '<div class="progress"><i style="width:' + Math.round(100 * n / D.lessons.length) + '%"></i></div><small>' + n + ' von ' + D.lessons.length + ' Lektionen geschafft</small></div>';
+    STAGES.forEach(function (st, si) {
+      var ls = D.lessons.filter(function (L) { return L.id >= st.from && L.id <= st.to; });
+      var k = ls.filter(function (L) { return done[L.id]; }).length, open = ls.indexOf(go) > -1, all = k === ls.length;
+      h += '<details class="stage' + (all ? ' full' : '') + '"' + (open ? ' open' : '') + '><summary><span class="sn">' + (all ? '✓' : si + 1) + '</span><span class="st"><b>' + esc(st.t) + '</b><small>' + esc(st.d) + '</small></span>' +
+        '<span class="sc">' + k + '/' + ls.length + '</span></summary><ul class="list">';
+      ls.forEach(function (L) {
+        var c = (L.rules && L.rules.length && D.rules[L.rules[0]]) ? D.rules[L.rules[0]].color : '#111';
+        var seg = L.title.split(' · '), main = seg.length > 1 ? seg.slice(1).join(' · ') : seg[0], sub = seg.length > 1 ? seg[0] + ' · ' : '';
+        h += '<li class="' + (done[L.id] ? 'ok' : '') + (L === go ? ' now' : '') + '"><a href="l/' + L.id + '/"><span class="num" style="--c:' + c + '">' + (done[L.id] ? '✓' : (L.id || 'E')) + '</span><span class="t">' + esc(main) +
+          '<small>' + esc(sub) + 'S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + (L === go ? ' · <b>Als Nächstes</b>' : '') + '</small></span><span class="ar">' + L.ar + '</span></a></li>';
+      });
+      h += '</ul></details>';
+    });
+    app.innerHTML = h + '<footer>Dein Fortschritt wird nur auf diesem Gerät gespeichert.</footer>';
+  }
+
+  var id = document.body.dataset.lesson, view = document.body.dataset.view || '';
+  var q = new URLSearchParams(location.search).get('l');
+  if (id === '' && q !== null) id = q;
+  var L = id === '' || id === undefined ? null : D.lessons.filter(function (x) { return String(x.id) === String(id); })[0];
+  // alte Koran-Links ohne „koran/“ (z. B. …/elif-ba/#p1) auf die Koran-Seite umleiten
+  if (view !== 'koran' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
+  if (view === 'koran') { topBar('koran'); koranPage(); }
+  else if (L) { topBar(''); lessonPage(L); }
+  else { topBar('lektionen'); overview(); }
+})();
