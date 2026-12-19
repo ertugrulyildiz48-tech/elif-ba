@@ -1010,26 +1010,47 @@
   var KBOOK = store('elifba-kbook') !== '0';               // Diyanet: Zeilen wie im gedruckten Mushaf (15 Zeilen)
   var KZOOM = +(store('elifba-kzoom') || 1) || 1;          // Lupe: 1 … 2.5
   var kWordCache = {};
+  // wie in der Diyanet-PDF: Lafẓatullāh ganz rot, Medd-Strich (Maddah) rot
+  function kDeco(w) {
+    return /لّٰه/.test(w.replace(/<[^>]+>/g, '')) ? '<span class="lfz">' + w + '</span>' : w;
+  }
+  function kIsBase(c) { var o = c.charCodeAt(0); return (o >= 0x621 && o <= 0x64A) || o === 0x671; }
   function kWords(k) {
     if (kWordCache[k]) return kWordCache[k];
-    var seg = window.DIY[K.set][k] || [], out = [''], used = {};
+    var seg = window.DIY[K.set][k] || [], used = {}, C = [];
     seg.forEach(function (g) {
       var txt = typeof g === 'string' ? g : g[0], r = typeof g === 'string' ? 0 : g[1];
-      txt.split(/( )/).forEach(function (part) {
-        if (part === ' ') { if (out[out.length - 1] !== '') out.push(''); return; }
-        if (!part) return;
-        out[out.length - 1] += r ? '<i class="r' + r + '">' + part + '</i>' : part;
-      });
+      for (var q = 0; q < txt.length; q++) C.push({ c: txt[q], r: r, m: 0 });
       if (r) used[r] = 1;
     });
+    // Medd-Strich: Maddah-Zeichen weg, stattdessen roter Strich über dem Medd-Buchstaben (wie in der PDF)
+    for (var i = 0; i < C.length; i++) {
+      if (C[i].c !== '\u0653') continue;
+      C[i].skip = 1;
+      var b = i; while (b > 0 && !kIsBase(C[b].c)) b--;
+      var n = i + 1; while (n < C.length && C[n].c !== ' ' && !kIsBase(C[n].c)) n++;
+      var t = (n < C.length && C[n].c !== ' ' && 'اويى'.indexOf(C[n].c) >= 0) ? n : b;
+      C[t].m = 1;
+    }
+    var out = [''], cur = null, buf = '';
+    function flush() { if (!buf) return; var h = cur.r ? '<i class="r' + cur.r + '">' + buf + '</i>' : buf; out[out.length - 1] += cur.m ? '<span class="mdl">' + h + '</span>' : h; buf = ''; }
+    for (i = 0; i < C.length; i++) {
+      var x = C[i]; if (x.skip) continue;
+      if (x.c === ' ') { flush(); cur = null; if (out[out.length - 1] !== '') out.push(''); continue; }
+      // Markierung gilt für den ganzen Buchstaben samt Zeichen
+      var m = x.m; if (!kIsBase(x.c) && cur) m = cur.m;
+      if (!cur || cur.r !== x.r || cur.m !== m) { flush(); cur = { r: x.r, m: m }; }
+      buf += x.c;
+    }
+    flush();
     if (out[out.length - 1] === '') out.pop();
-    return (kWordCache[k] = { w: out, used: used });
+    return (kWordCache[k] = { w: out.map(kDeco), used: used });
   }
   function kDiyBook(p) {
     var Ls = window.DIYL[K.set][p], h = '', used = {};
     Ls.forEach(function (l) {
       if (l[0] === 'h') { h += '<div class="dh' + (l[2] === 1 ? ' h1' : '') + '"><button class="ksura" data-s="' + l[1] + '" aria-label="Sure ' + esc(sname(l[1])) + ' anhören"><span class="dhb"><span class="ar">سُورَةُ ' + (KNAME_AR[l[1]] || '') + '</span><small>' + kArNum(KSURA[l[1]][1]) + ' آيَة</small></span></button></div>'; return; }
-      if (l[0] === 'b') { h += '<div class="db"><button class="kbas" data-s="' + l[1] + '" aria-label="Basmala anhören">' + KDBAS + '</button></div>'; return; }
+      if (l[0] === 'b') { h += '<div class="db"><button class="kbas" data-s="' + l[1] + '" aria-label="Basmala anhören">' + KDBAS.split(' ').map(kDeco).join(' ') + '</button></div>'; return; }
       var parts = [];
       l[1].forEach(function (x) {
         var W = kWords(x[0]); for (var u in W.used) used[u] = 1;
@@ -1045,6 +1066,9 @@
   // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
   function kFitD() {
     var pg = app.querySelector('.dpage'); if (!pg) return;
+    pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
+  }
+  function kFitD2(pg) {
     var wrap = pg.parentNode, avail = wrap.clientWidth - 2;
     if (!pg.classList.contains('book')) { pg.style.fontSize = (24 * KZOOM).toFixed(1) + 'px'; pg.style.width = ''; return; }
     pg.style.fontSize = '20px'; pg.classList.add('meas');
@@ -1096,11 +1120,11 @@
       if (a === 1) {
         if (open) { h += '</p>'; open = false; }
         h += '<div class="dh"><button class="ksura" data-s="' + s + '" aria-label="Sure ' + esc(sname(s)) + ' anhören"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + '</span></button></div>';
-        if (s !== 1 && s !== 9) h += '<div class="db"><button class="kbas" data-s="' + s + '" aria-label="Basmala anhören">' + KDBAS + '</button></div>';
+        if (s !== 1 && s !== 9) h += '<div class="db"><button class="kbas" data-s="' + s + '" aria-label="Basmala anhören">' + KDBAS.split(' ').map(kDeco).join(' ') + '</button></div>';
       }
       if (!open) { h += '<p class="dtx">'; open = true; }
       var seg = V[s + ':' + a] || [];
-      h += '<span class="t" data-a="' + s + ':' + a + '">' + seg.map(function (g) { if (typeof g === 'string') return g; used[g[1]] = 1; return '<i class="r' + g[1] + '">' + g[0] + '</i>'; }).join('') + '</span> <span class="dn" data-a="' + s + ':' + a + '" role="button" aria-label="Vers ' + s + ':' + a + ' anhören"><b>' + kArNum(a) + '</b></span> ';
+      h += '<span class="t" data-a="' + s + ':' + a + '">' + (function () { var W = kWords(s + ':' + a); for (var u in W.used) used[u] = 1; return W.w.join(' '); })() + '</span> <span class="dn" data-a="' + s + ':' + a + '" role="button" aria-label="Vers ' + s + ':' + a + ' anhören"><b>' + kArNum(a) + '</b></span> ';
     });
     if (open) h += '</p>';
     K.used = used;
