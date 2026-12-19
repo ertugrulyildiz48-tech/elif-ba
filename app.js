@@ -576,6 +576,7 @@
     try { load(); } catch (e) {}
     return {
       has: function (blocks) { if (!set) return null; var h = fnv(blocks.join('\n')); return set[h] ? h : null; },
+      fnv: function (blocks) { return fnv(blocks.join('\n')); },
       url: function (h) { return 'stimme/' + h + '.mp3'; },
       any: function () { return !!(window.ELIFBA_DE && window.ELIFBA_DE.h.length); }
     };
@@ -606,7 +607,7 @@
       Object.keys(D.rules).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) { if (t.indexOf(k) > -1) t = t.split(k).join(D.rules[k].name || k); });
       AB.forEach(function (r) { t = t.replace(r[0], r[1]); });
       t = t.replace(/[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+/g, ' ');
-      t = t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC') : t;
+      t = t.normalize ? t.normalize('NFD').replace(/[\u0300-\u0307\u0309-\u036f]/g, '').normalize('NFC') : t;
       return t.replace(/[ʿʾ‘’`´]/g, '').replace(/\s+([,.!?;:])/g, '$1').replace(/([,.!?;:]){2,}/g, '$1').replace(/\s+/g, ' ').trim();
     }
     // in Sätze teilen; ein Abschnitt (Absatz) bekommt eine längere Pause
@@ -654,6 +655,7 @@
       if (btn) btn.classList.remove('on');
       if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; }
       parts = split(blocks); idx = 0; btn = el || null; state = 'on';
+      if (window.__sayLog) window.__sayLog.push({ h: DE.fnv(blocks), s: parts.map(function (x) { return x.t; }) });
       bar = bar || makeBar();
       var h = DE.has(blocks);
       if (h) {
