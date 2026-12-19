@@ -472,8 +472,42 @@
         (MK ? mkHtml(MK, L, s) : '') + html + '</article>');
     });
     LOOSE = LOOSE.concat(pending);
+    out = out.concat(diyHtml());
     if (!out.length) return '';
     return '<section id="heft">' + out.join('') + '</section>';
+  }
+
+  /* ---------- Aus dem Diyanet-Elifba (Tecvidli Elifba, Deutsch 1): Erklärung + Übungskacheln wie im Buch ----------
+     Kachel antippen: steht das Wort genau so im Qur'ān, spielt der passende Ausschnitt aus al-Ḥuṣarīs Kapitelaufnahme;
+     einzelne Buchstaben: IslamCan; sonst (Silben) still, die Kachel wird nur als gelesen markiert. */
+  function diySay(S) { var o = ['Aus dem Diyanet-Elifba. ' + S.t + '.'].concat(S.x); S.g.forEach(function (g) { if (g.h) o.push(g.h + '.'); if (g.d) o.push(g.d); }); return o; }
+  function diyHtml() {
+    var DY = window.ELIFBA_DIY; if (!DY) return [];
+    return DY.map(function (S, si) {
+      return '<article class="hs auf diy" id="diyanet-' + (si + 1) + '"><header><span class="tag">Diyanet-Elifba</span><small>Tecvidli Elifba</small></header><h3>' + esc(S.t) + '</h3>' +
+        (TTS.ok ? '<button class="say ssay" data-diy="' + si + '">🔊 Erklärung anhören</button>' : '') +
+        S.x.map(function (x) { return '<p>' + txt(x) + '</p>'; }).join('') +
+        S.g.map(function (g, gi) {
+          return (g.h ? '<h4 class="dgh">' + esc(g.h) + '</h4>' : '') + (g.d ? '<p class="dgd">' + txt(g.d) + '</p>' : '') +
+            '<div class="dgrid">' + g.i.map(function (e, ii) {
+              var sp = e.bw > 600 ? 6 : e.bw > 400 ? 4 : 3, snd = e.a || e.l;
+              return '<button class="dt' + (snd ? ' snd' : '') + '" style="grid-column:span ' + sp + '" data-s="' + si + '" data-g="' + gi + '" data-i="' + ii + '" aria-label="' + esc(e.t) + '">' +
+                '<img alt="" width="' + e.w + '" height="' + e.h + '" src="' + e.img + '">' + (snd ? '<span class="dpl" aria-hidden="true">▶</span>' : '<span class="dok" aria-hidden="true">✓</span>') + '</button>';
+            }).join('') + '</div>';
+        }).join('') + '<p class="dsrc">Übungen: Tecvidli Elifba, Präsidium für Religionsangelegenheiten (Diyanet), Ankara 2025.</p></article>';
+    });
+  }
+  function bindDiy() {
+    var DY = window.ELIFBA_DIY; if (!DY) return;
+    app.querySelectorAll('.say[data-diy]').forEach(function (el) { el.onclick = function () { say(diySay(DY[+el.dataset.diy]), el); }; });
+    app.querySelectorAll('.dt').forEach(function (el) {
+      el.onclick = function () {
+        var e = DY[+el.dataset.s].g[+el.dataset.g].i[+el.dataset.i]; TTS.stop();
+        if (e.a) playClip(CLIP + e.a.c + '.mp3', e.a.a, e.a.b, sname(e.a.c) + ' ' + e.a.k, (e.t.indexOf(' ') > 0 ? 'Genau diese Wörter' : 'Genau dieses Wort') + ' · Maḥmūd Khalīl al-Ḥuṣarī', el);
+        else if (e.l && LETTER_MP3[e.l]) play([LETTER + LETTER_MP3[e.l] + '.mp3'], (letterInfo(e.l) || [0, e.l])[1], 'Aufnahme: IslamCan.com', el);
+        else el.classList.toggle('done');
+      };
+    });
   }
 
   /* ---------- Erklärung zum Abschnitt: anhören oder lesen ---------- */
@@ -954,7 +988,7 @@
       var a = ev.target.closest('a[data-go]'); if (!a) return; ev.preventDefault(); scrollToId(a.dataset.go);
     });
     bindZoom(app);
-    bindCards(L); bindRecap(L); bindSecTools(L); mkBind(L);
+    bindCards(L); bindRecap(L); bindSecTools(L); mkBind(L); bindDiy();
     if (L.special === 'letters') bindLetters(L);
     if (L.id === 0) bindIntro();
     bindSurahs();
