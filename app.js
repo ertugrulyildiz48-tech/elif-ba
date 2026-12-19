@@ -1011,8 +1011,10 @@
   var KZOOM = +(store('elifba-kzoom') || 1) || 1;          // Lupe: 1 … 2.5
   var kWordCache = {};
   // wie in der Diyanet-PDF: Lafẓatullāh ganz rot, Medd-Strich (Maddah) rot
+  function kRed(w) { return '<span class="lfz">' + w.replace(/<\/?i[^>]*>/g, '') + '</span>'; }
   function kDeco(w) {
-    return /لّٰه/.test(w.replace(/<[^>]+>/g, '')) ? '<span class="lfz">' + w + '</span>' : w;
+    var t = w.replace(/<[^>]+>/g, '');
+    return /لّٰه/.test(t) && !/لّٰهُمَّ/.test(t) ? kRed(w) : w;
   }
   function kIsBase(c) { var o = c.charCodeAt(0); return (o >= 0x621 && o <= 0x64A) || o === 0x671; }
   function kWords(k) {
@@ -1044,7 +1046,9 @@
     }
     flush();
     if (out[out.length - 1] === '') out.pop();
-    return (kWordCache[k] = { w: out.map(kDeco), used: used });
+    // Rabb (wenn Allah gemeint ist) rot wie in der PDF: Wortliste aus der PDF
+    var rb = (window.DIYR && window.DIYR[K.set] && window.DIYR[K.set][k]) || [];
+    return (kWordCache[k] = { w: out.map(function (w, i) { return rb.indexOf(i) >= 0 ? kRed(w) : kDeco(w); }), used: used });
   }
   function kDiyBook(p) {
     var Ls = window.DIYL[K.set][p], h = '', used = {};
@@ -1098,7 +1102,7 @@
     if (window.DIY && window.DIY[set]) return cb(true);
     if (!kdLoading[set]) {
       kdLoading[set] = [];
-      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e3';
+      var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e4';
       var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
       sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
       document.head.appendChild(sc);
