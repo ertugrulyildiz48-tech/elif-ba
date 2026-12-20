@@ -715,7 +715,7 @@
       if (btn) btn.classList.toggle('on', state !== 'idle');
       if (!bar) return;
       bar.hidden = state === 'idle';
-      bar.querySelector('.tt-s').textContent = (state === 'paused' ? 'Pausiert · ' : '') + (rec ? fmt(rec.currentTime) + ' / ' + fmt(rec.duration) : 'Satz ' + (idx + 1) + ' von ' + parts.length);
+      bar.querySelector('.tt-s').textContent = (state === 'paused' ? 'Pausiert · ' : '') + (pl ? 'Vers ' + (pi + 1) + ' von ' + pl.length : rec ? fmt(rec.currentTime) + ' / ' + fmt(rec.duration) : 'Satz ' + (idx + 1) + ' von ' + parts.length);
       var pb = bar.querySelector('#tt-p'); pb.textContent = state === 'paused' ? '▶ Weiter' : '❚❚ Pause';
     }
     function speakOne() {
@@ -742,16 +742,37 @@
     var onb = null; // Rückmeldung: welcher Abschnitt gerade gelesen wird (-1 = fertig)
     function fmt(t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
     function hush() { uid++; clearTimeout(timer); if (rec) rec.pause(); if (A) A.stop(); else if (sy) sy.cancel(); }
-    function start(blocks, el, cb) {
+    // Wiedergabeliste fertiger Aufnahmen (z. B. ein Vers je Datei); fehlt eine, liest die Gerätestimme ab dort weiter
+    var pl = null, pi = 0, pblocks = null, pA = null, ptok = 0;
+    function playPl() {
+      if (state !== 'on' || !pl) return;
+      if (pi >= pl.length) { stop(); return; }
+      if (onb) try { onb(pi); } catch (e) {}
+      var tok = ++ptok;
+      pA = pA || new Audio(); var r = rec = pA;
+      r.ontimeupdate = function () { if (tok === ptok) ui(); };
+      r.onended = function () { if (tok !== ptok) return; pi++; playPl(); };
+      r.onerror = function () {
+        if (tok !== ptok) return; ptok++; rec = null; var off = pi; pl = null;
+        parts = split(pblocks.slice(off)).map(function (x) { x.b += off; return x; }); idx = 0;
+        if ((A || sy) && state === 'on') speakOne(); else stop();
+      };
+      r.src = pl[pi];
+      var pr = r.play(); if (pr && pr.catch) pr.catch(function () { if (tok === ptok && r.error) r.onerror(); });
+      ui();
+    }
+    function start(blocks, el, cb, urls) {
       if (btn === el && state !== 'idle') { stop(); return; }
       if (onb) try { onb(-1); } catch (e) {}
       onb = cb || null;
+      ptok++; pl = null;
       hush(); audio.pause();
       if (btn) btn.classList.remove('on');
       if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; }
       parts = split(blocks); idx = 0; btn = el || null; state = 'on';
       if (window.__sayLog) window.__sayLog.push({ h: DE.fnv(blocks), s: parts.map(function (x) { return x.t; }) });
       bar = bar || makeBar();
+      if (urls && urls.length === blocks.length) { pl = urls; pi = 0; pblocks = blocks; playPl(); return; }
       var h = DE.has(blocks);
       if (h) {
         // Aufnahme genau dieses Textes vorhanden: abspielen; geht sie nicht, Gerätestimme
@@ -767,7 +788,7 @@
     }
     function pause() { if (state !== 'on') return; hush(); state = 'paused'; ui(); }
     function resume() { if (state !== 'paused') return; state = 'on'; if (rec) { rec.play(); ui(); } else speakOne(); }
-    function stop() { hush(); if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; } state = 'idle'; ui(); btn = null; if (onb) { var f = onb; onb = null; try { f(-1); } catch (e) {} } }
+    function stop() { ptok++; pl = null; hush(); if (rec) { rec.onended = rec.onerror = rec.ontimeupdate = null; rec = null; } state = 'idle'; ui(); btn = null; if (onb) { var f = onb; onb = null; try { f(-1); } catch (e) {} } }
     function makeBar() {
       var b = document.createElement('div'); b.className = 'ttsbar'; b.hidden = true;
       b.innerHTML = '<div class="tt-i"><b>Vorlesen</b><span class="tt-s"></span></div><button class="tt-b" id="tt-p">❚❚ Pause</button><button class="tt-b" id="tt-x">■ Stopp</button>';
@@ -1369,11 +1390,12 @@
   function kDeSay(keys, el) {
     audio.pause();
     var txt = keys.map(function (k) { var q = k.split(':'); return kDeText(+q[0], +q[1]); });
+    var urls = keys.map(function (k) { var q = k.split(':'); return 'koran/dt/' + q[0] + '/' + q[1] + '.mp3?v=dt1'; });
     TTS.start(txt, el, function (b) {
       [].forEach.call(app.querySelectorAll('.ktv.rd'), function (e) { e.classList.remove('rd'); });
       if (b < 0 || !keys[b]) return;
       var e = app.querySelector('.ktv[data-a="' + keys[b] + '"]'); if (e) { e.classList.add('rd'); if (keys.length > 1 && e.scrollIntoView) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-    });
+    }, urls);
   }
   function kTrFill(p) {
     var box = document.getElementById('k-trl'); if (!box) return;
