@@ -1829,7 +1829,7 @@
   else if (view === 'dua' && window.DUAS) {
     // Bittgebete (dua/dua.js, Ḥiṣn al-Muslim): Diyanet-Schrift über kWords mit eigenem Satz 'h'
     topBar('dua');
-    window.DUAS({ esc: esc, store: store,
+    window.DUAS({ esc: esc, store: store, kArNum: kArNum,
       qWords: function (k) { var o = K.set; K.set = 'h'; var r = kWords(k).w; K.set = o; return r; },
       stopOthers: function () { audio.pause(); TTS.stop(); } });
   }
