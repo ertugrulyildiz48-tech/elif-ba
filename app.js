@@ -1223,12 +1223,42 @@
     });
     K.used = used;
     var fs = Ls.filter(function (l) { return l[0] === 'l' && l[1].length; })[0], s0 = fs ? +fs[1][0][0].split(':')[0] : 1;
-    return '<div class="dtop"><span>اَلسُّورَةُ ' + kArNum(s0) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span></div><div class="dfr">' + h + '</div>';
+    var sj = kMargHas(p, 's') ? '<div class="dsj" dir="ltr" title="Auf dieser Seite steht ein Secde-Vers (Niederwerfung)">' + KSJ_SVG + '<span>Secde</span></div>' : '';
+    return sj + '<div class="dtop"><span>اَلسُّورَةُ ' + kArNum(s0) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span></div><div class="dfr">' + h + '</div>';
   }
   // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
   function kFitD() {
     var pg = app.querySelector('.dpage'); if (!pg) return;
     pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
+    kMarg(pg);
+  }
+  // Randzeichen wie im Diyanet-Mushaf (Rahle Boy 2018): Seite -> [[Zeile 0-14, j=Cüz-Anfang | h=Hizb | s=Secde]], Lage aus der PDF übernommen
+  var KMARG = {"6":[[8,"h"]],"10":[[10,"h"]],"16":[[1,"h"]],"21":[[0,"j"]],"26":[[0,"h"]],"31":[[0,"h"]],"36":[[9,"h"]],"41":[[0,"j"]],"45":[[4,"h"]],"50":[[11,"h"]],"55":[[12,"h"]],"61":[[0,"j"]],"66":[[0,"h"]],"71":[[10,"h"]],"76":[[1,"h"]],"81":[[0,"j"]],"86":[[9,"h"]],"91":[[0,"h"]],"96":[[0,"h"]],"101":[[0,"j"]],"106":[[0,"h"]],"111":[[5,"h"]],"116":[[0,"h"]],"121":[[0,"j"]],"125":[[0,"h"]],"131":[[0,"h"]],"136":[[0,"h"]],"141":[[0,"j"]],"145":[[8,"h"]],"150":[[3,"h"]],"155":[[5,"h"]],"161":[[0,"j"]],"166":[[7,"h"]],"172":[[0,"h"]],"175":[[14,"s"]],"176":[[3,"h"]],"181":[[0,"j"]],"186":[[2,"h"]],"191":[[3,"h"]],"195":[[11,"h"]],"201":[[0,"j"]],"206":[[0,"h"]],"211":[[9,"h"]],"216":[[0,"h"]],"221":[[0,"j"]],"225":[[5,"h"]],"230":[[2,"h"]],"235":[[10,"h"]],"241":[[0,"j"]],"246":[[9,"h"]],"250":[[2,"s"]],"251":[[0,"h"]],"256":[[0,"h"]],"261":[[3,"j"]],"266":[[9,"h"]],"271":[[8,"s"],[10,"h"]],"276":[[7,"h"]],"281":[[3,"j"]],"286":[[0,"h"]],"291":[[8,"h"]],"292":[[3,"s"]],"296":[[10,"h"]],"301":[[0,"j"]],"306":[[12,"h"]],"308":[[7,"s"]],"311":[[7,"h"]],"316":[[8,"h"]],"321":[[3,"j"]],"325":[[7,"h"]],"331":[[1,"h"]],"333":[[4,"s"]],"335":[[13,"h"]],"341":[[1,"j"]],"346":[[0,"h"]],"351":[[0,"h"]],"355":[[13,"h"]],"361":[[0,"j"]],"364":[[5,"s"]],"366":[[1,"h"]],"370":[[14,"h"]],"376":[[1,"h"]],"378":[[3,"s"]],"381":[[0,"j"]],"385":[[11,"h"]],"391":[[0,"h"]],"395":[[9,"h"]],"401":[[0,"j"]],"406":[[12,"h"]],"412":[[4,"h"]],"415":[[6,"s"]],"417":[[1,"h"]],"421":[[0,"j"]],"425":[[4,"h"]],"430":[[2,"h"]],"435":[[8,"h"]],"441":[[0,"j"]],"445":[[13,"h"]],"450":[[12,"h"]],"453":[[10,"s"]],"455":[[9,"h"]],"461":[[0,"j"]],"466":[[5,"h"]],"471":[[0,"h"]],"476":[[3,"h"]],"479":[[12,"s"]],"481":[[0,"j"]],"486":[[0,"h"]],"491":[[2,"h"]],"496":[[8,"h"]],"501":[[0,"j"]],"506":[[1,"h"]],"512":[[5,"h"]],"517":[[3,"h"]],"521":[[0,"j"]],"526":[[4,"h"]],"527":[[7,"s"]],"530":[[7,"h"]],"535":[[13,"h"]],"541":[[3,"j"]],"546":[[2,"h"]],"551":[[6,"h"]],"557":[[1,"h"]],"561":[[3,"j"]],"565":[[11,"h"]],"571":[[3,"h"]],"576":[[7,"h"]],"581":[[3,"j"]],"587":[[3,"h"]],"589":[[2,"s"]],"592":[[9,"h"]],"597":[[12,"s"]],"598":[[7,"h"]]};
+  var KSJ_SVG = '<svg viewBox="0 0 34 20" aria-hidden="true"><circle cx="27.6" cy="14.6" r="2.9" fill="currentColor"/><path d="M8.5 6.5 C13 3.2 19.5 6 23.6 11.6 M8.5 6.5 L11.2 17.2 L3 17.2 M22.6 12.4 L24.2 17.4 L31 17.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function kMargHas(p, t) { return (KMARG[p] || []).some(function (m) { return m[1] === t; }); }
+  function kMarg(pg) {
+    [].forEach.call(pg.querySelectorAll('.kmg'), function (e) { e.remove(); });
+    if (!pg.classList.contains('book')) return;
+    var p = K.page, ms = KMARG[p]; if (!ms) return;
+    var fr = pg.querySelector('.dfr'); if (!fr) return;
+    // Zeilen-Slots: Surenkasten 2 (bzw. 1), Basmala 1, Textzeile 1
+    var rows = []; [].forEach.call(fr.children, function (c) { var n = c.classList.contains('dh') && !c.classList.contains('h1') ? 2 : 1; for (var i = 0; i < n; i++) rows.push({ e: c, i: i, n: n }); });
+    var juzSeen = 0, hz = 1;
+    // Hizb-Nummer: Zählung innerhalb der Cüz (2, 3, 4)
+    var j = kJuz(p), st = KJUZ_D[j - 1] || 1;
+    for (var q = st; q < p; q++) (KMARG[q] || []).forEach(function (m) { if (m[1] === 'h') hz++; });
+    var pr = pg.getBoundingClientRect(), odd = p % 2 === 1;
+    ms.forEach(function (m) {
+      var r = rows[Math.min(m[0], rows.length - 1)]; if (!r) return;
+      var b = r.e.getBoundingClientRect(), y = b.top - pr.top + b.height * (r.i + .5) / r.n;
+      var el = document.createElement('span'), txt;
+      if (m[1] === 'h') { hz++; txt = '<b>حِزْبٌ</b><b>' + kArNum(hz) + '</b>'; }
+      else if (m[1] === 'j') txt = '<b>اَلْجُزْءُ</b><b>' + kArNum(j) + '</b>';
+      else txt = '<b>سَجْدَةٌ</b>';
+      el.className = 'kmg kmg-' + m[1] + (odd ? ' l' : ' r'); el.setAttribute('aria-label', m[1] === 's' ? 'Secde-Vers (Niederwerfung)' : m[1] === 'j' ? 'Anfang Cüz ' + j : 'Hizb ' + hz);
+      el.innerHTML = txt; el.style.top = y.toFixed(1) + 'px';
+      pg.appendChild(el);
+    });
   }
   function kFitD2(pg) {
     var wrap = pg.parentNode, avail = wrap.clientWidth - 2;
@@ -1236,7 +1266,7 @@
     pg.style.fontSize = '20px'; pg.classList.add('meas');
     var mx = 0; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { mx = Math.max(mx, l.scrollWidth); });
     pg.classList.remove('meas');
-    var pad = 0.08 * 20 * 2, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
+    var pad = 0.08 * 20 * 2 + 1.5 * 20, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
     pg.style.fontSize = fs.toFixed(2) + 'px';
     pg.style.width = KZOOM > 1 ? Math.round(avail * KZOOM) + 'px' : '';
     wrap.classList.toggle('zoomed', KZOOM > 1);
