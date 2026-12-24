@@ -81,17 +81,24 @@
   var clip = null;
   function playClip(url, a, b, title, sub, el) {
     if (current === el && !audio.paused) { audio.pause(); return; }
-    var s0 = Math.max(0, a - 40) / 1000, s1 = (b + 120) / 1000;
+    // Start und Ende sind am Ton nachgemessen (Dezember 2026): genau diese Wörter, nichts davor und nichts danach.
+    var s0 = Math.max(0, a) / 1000, s1 = b / 1000;
     play([url + '#t=' + s0.toFixed(2) + ',' + s1.toFixed(2)], title, sub, el);
     audio.loop = false; clip = { a: s0, b: s1 };
-    var seek = function () { if (clip && Math.abs(audio.currentTime - clip.a) > 0.3) audio.currentTime = clip.a; };
+    var seek = function () { if (clip && Math.abs(audio.currentTime - clip.a) > 0.05) audio.currentTime = clip.a; };
     audio.addEventListener('loadedmetadata', seek, { once: true });
+    clipWatch();
   }
-  audio.addEventListener('timeupdate', function () {
-    if (!clip || audio.currentTime < clip.b) return;
+  // timeupdate kommt nur alle 0,25 s. Damit kein Stück vom nächsten Wort zu hören ist, wird beim Ausschnitt alle 10 ms nachgesehen.
+  var clipTimer = 0;
+  function clipCheck() {
+    if (!clip || audio.paused) return;
+    if (audio.currentTime < clip.b - 0.012) return;
     if (loopPref) { audio.currentTime = clip.a; return; }
     audio.pause(); mark(current, false);
-  });
+  }
+  function clipWatch() { clearInterval(clipTimer); clipTimer = setInterval(function () { if (!clip) { clearInterval(clipTimer); return; } clipCheck(); }, 10); }
+  audio.addEventListener('timeupdate', clipCheck);
   audio.addEventListener('emptied', function () { if (clip && audio.src.indexOf('#t=') < 0) clip = null; });
 
   /* ---------- Bausteine ---------- */
@@ -103,7 +110,7 @@
   }
   function cardFs(ex, kind) { return ex.fs >= 12 ? ex.fs : (kind === 'u' ? 19 : 24); }
   function cardHtml(ex, i, kind) {
-    var key = (ex.aud && ex.aud.k) || (ex.s + ':' + ex.a), title = sname(+key.split(':')[0]) + ' ' + key, has = !!ex.aud;
+    var key = (ex.aud && ex.aud.k) || (ex.s + ':' + ex.a), title = sname(+key.split(':')[0]) + ' ' + key, has = !!ex.aud && (ex.aud.t !== 'w' || !!ex.aud.c);
     var em = (ex.w / (cardFs(ex, kind) * 4.1667)).toFixed(2);
     return '<button class="card' + (has ? '' : ' still') + '" data-k="' + kind + '" data-i="' + i + '"' + (ex.img2 ? ' data-two="1"' : '') + (has ? ' aria-label="' + esc(title) + ' anhören"' : ' aria-label="' + esc(title) + '" disabled') + '>' +
       (has ? '<span class="play" aria-hidden="true">▶</span>' : '') +
@@ -592,8 +599,8 @@
         if (seen[k] || !D.rules[k]) return; seen[k] = 1;
         var ex = null, all = X.examples.concat(X.practice);
         // nur ein Beispiel, das im Heft genau mit dieser Regel beschriftet ist; bei Lektionen mit einer einzigen Regel das erste
-        all.forEach(function (e) { if (!ex && e.aud && e.rule === k) ex = e; });
-        if (!ex && X.rules.length === 1) all.forEach(function (e) { if (!ex && e.aud && !e.rule) ex = e; });
+        all.forEach(function (e) { if (!ex && e.aud && (e.aud.t !== 'w' || e.aud.c) && e.rule === k) ex = e; });
+        if (!ex && X.rules.length === 1) all.forEach(function (e) { if (!ex && e.aud && (e.aud.t !== 'w' || e.aud.c) && !e.rule) ex = e; });
         out.push({ k: k, r: D.rules[k], les: X, ex: ex });
       });
     });

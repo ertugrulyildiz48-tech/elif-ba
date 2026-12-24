@@ -198,10 +198,13 @@
     var p = QA.play();
     if (p && p.catch) p.catch(function () { if (qc) { qStop(); toast('Die Aufnahme lädt nicht. Bitte Internet prüfen.'); } });
   }
-  QA.addEventListener('timeupdate', function () {
-    if (!qc || QA.currentTime < qc.b) return;
+  // genau am Wortende anhalten: timeupdate kommt nur alle 0,25 s, darum zusätzlich alle 10 ms nachsehen
+  function qCheck() {
+    if (!qc || QA.paused || QA.currentTime < qc.b - 0.012) return;
     var e = qc.end; qStop(); if (e) e();
-  });
+  }
+  QA.addEventListener('timeupdate', qCheck);
+  setInterval(qCheck, 10);
   QA.addEventListener('error', function () { if (qc) { qStop(); toast('Die Aufnahme lädt nicht. Bitte Internet prüfen.'); } });
 
   function getJSON(u) {
@@ -214,7 +217,14 @@
       var m = {};
       j.audio_files[0].verse_timings.forEach(function (t) {
         var w = {};
-        (t.segments || []).forEach(function (x) { if (x.length >= 3) w[x[0]] = [Math.round(x[1]), Math.round(x[2])]; });
+        // Wiederholt al-Ḥuṣarī ein Wort, gilt die erste Stelle; ein Wort in zwei Stücken wird zusammengefügt
+        var last = null;
+        (t.segments || []).forEach(function (x) {
+          if (x.length < 3) return;
+          if (x[0] === last) { w[x[0]][1] = Math.round(x[2]); return; }
+          if (w[x[0]]) { last = null; return; }
+          last = x[0]; w[x[0]] = [Math.round(x[1]), Math.round(x[2])];
+        });
         m[t.verse_key] = { a: t.timestamp_from, b: t.timestamp_to, w: w };
       });
       return m;

@@ -57,7 +57,7 @@ window.GEBET = function (api) {
     barik: { t: 'Allāhumma bārik', tk: 'Allâhümme bârik', ar: ['اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَعَلٰٓى اٰلِ مُحَمَّدٍ', 'كَمَا بَارَكْتَ عَلٰٓى اِبْرٰه۪يمَ وَعَلٰٓى اٰلِ اِبْرٰه۪يمَ', 'اِنَّكَ حَم۪يدٌ مَج۪يدٌ'],
       lat: ['Allāhumma bārik ʿalā Muḥammadin wa ʿalā āli Muḥammad,', 'kamā bārakta ʿalā Ibrāhīma wa ʿalā āli Ibrāhīm,', 'innaka ḥamīdun maǧīd.'],
       de: '„O Allah, segne Muḥammad und die Familie Muḥammads, so wie Du Ibrāhīm und die Familie Ibrāhīms gesegnet hast. Du bist der Lobenswerte, der Ruhmreiche.“', when: 'Im letzten Sitzen, nach dem Allāhumma ṣalli.' },
-    atina: { t: 'Rabbanā ātinā', tk: 'Rabbenâ âtinâ', q: ['2:201'], from: 3, clip: [7375210, 7394900], lat: ['Rabbanā ātinā fi d-dunyā ḥasanatan wa fi l-āḫirati ḥasanatan wa qinā ʿaḏāba n-nār.'],
+    atina: { t: 'Rabbanā ātinā', tk: 'Rabbenâ âtinâ', q: ['2:201'], from: 3, clip: [7375210, 7395320], lat: ['Rabbanā ātinā fi d-dunyā ḥasanatan wa fi l-āḫirati ḥasanatan wa qinā ʿaḏāba n-nār.'],
       de: '„Unser Herr, gib uns im Diesseits Gutes und im Jenseits Gutes, und bewahre uns vor der Strafe des Feuers.“', when: 'Im letzten Sitzen, nach den Ṣalawāt.', src: 'Al-Baqara 2:201 (ab „Rabbanā“)' },
     gfirli: { t: 'Rabbanā-ġfir lī', tk: 'Rabbenağfirlî', q: ['14:41'], lat: ['Rabbanā-ġfir lī wa li-wālidayya wa li-l-muʾminīna yauma yaqūmu l-ḥisāb.'],
       de: '„Unser Herr, vergib mir, meinen Eltern und den Gläubigen an dem Tag, an dem die Abrechnung stattfindet.“', when: 'Direkt nach dem Rabbanā ātinā.', src: 'Ibrāhīm 14:41' },
@@ -80,7 +80,7 @@ window.GEBET = function (api) {
   // Ḥiṣn al-Muslim (hisnmuslim.com, offene Schnittstelle für Entwickler): je Gebet eine Aufnahme. Am Anfang sagt der Sprecher den Titel
   // („Duʿāʾ ar-rukūʿ, yaqūlu …“), am Ende manchmal „ṯalāṯa marrāt“. Darum spielt nur genau der Gebetstext (Sekunden geprüft per Spracherkennung, 19.12.).
   var HISN = 'https://www.hisnmuslim.com/audio/ar/';
-  var HCLIP = { subhaneke: [28, 0.55, 12.1], ruku: [33, 5.30, 7.95], semia: [38, 5.40, 7.70], secde: [41, 4.88, 7.50], tahiyyat: [52, 6.92, 32.75],
+  var HCLIP = { subhaneke: [28, 0.55, 12.1], ruku: [33, 5.30, 7.95], semia: [38, 5.40, 7.85], secde: [41, 4.88, 7.50], tahiyyat: [52, 6.92, 32.75],
     salli: [53, 9.35, 22.30], barik: [53, 23.90, 36.85], entesselam: [66, 13.15, 20.30] };
   Object.keys(T).forEach(function (id) {
     T[id].id = id;
@@ -141,7 +141,7 @@ window.GEBET = function (api) {
   }
   function hasAudio(x) { return !!(x.q || x.file || x.ext); }
   function tracks(x) {
-    if (x.clip) { var k = x.q[0].split(':'); var a0 = Math.max(0, x.clip[0] - 40) / 1000, b0 = (x.clip[1] + 120) / 1000; return [{ u: CLIP + k[0] + '.mp3#t=' + a0.toFixed(2) + ',' + b0.toFixed(2), a: a0, b: b0, i: 0 }]; }
+    if (x.clip) { var k = x.q[0].split(':'); var a0 = Math.max(0, x.clip[0]) / 1000, b0 = x.clip[1] / 1000; return [{ u: CLIP + k[0] + '.mp3#t=' + a0.toFixed(2) + ',' + b0.toFixed(2), a: a0, b: b0, i: 0 }]; }
     if (x.q) return x.q.map(function (k, i) { var p = k.split(':'); return { u: AYAH + pad(p[0]) + pad(p[1]) + '.mp3', u2: AYAH2 + pad(p[0]) + pad(p[1]) + '.mp3', i: i }; });
     if (x.ext) return [{ u: x.ext.u + '#t=' + x.ext.a.toFixed(2) + ',' + x.ext.b.toFixed(2), a: x.ext.a, b: x.ext.b, i: -1 }];
     if (x.file) return [{ u: x.file, i: -1 }];
@@ -212,7 +212,10 @@ window.GEBET = function (api) {
     lit();
   }
   au.addEventListener('loadedmetadata', function () { var it = Q[qi]; au.playbackRate = rate; if (it && it.a && Math.abs(au.currentTime - it.a) > 0.3) au.currentTime = it.a; });
-  au.addEventListener('timeupdate', function () { var it = Q[qi]; if (it && it.b && au.currentTime >= it.b) { au.pause(); next(); } });
+  // Ausschnitt genau am Ende anhalten: timeupdate kommt nur alle 0,25 s, darum zusätzlich alle 10 ms nachsehen.
+  function endCheck() { var it = Q[qi]; if (it && it.b && !au.paused && au.currentTime >= it.b - 0.012) { au.pause(); next(); } }
+  au.addEventListener('timeupdate', endCheck);
+  setInterval(function () { if (Q.length && !au.paused) endCheck(); }, 10);
   au.addEventListener('ended', function () { next(); });
   au.addEventListener('error', function () {
     var it = Q[qi]; if (!it || !au.getAttribute('src')) return;
