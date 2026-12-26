@@ -1072,7 +1072,7 @@
     document.getElementById('done').onchange = function (e) { setDone(L.id, e.target.checked); };
   }
 
-  /* ---------- Leiste oben: Lektionen · Koran · Gebet · Bittgebete · Einstellungen ---------- */
+  /* ---------- Leiste oben: Lektionen · Koran · Gebet · Bittgebete · Vokabeln · Einstellungen ---------- */
   var GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function topBar(view) {
     var top = document.querySelector('.top'); if (!top) return;
@@ -1081,9 +1081,12 @@
       '<a class="tb' + (view === 'koran' ? ' on' : '') + '" href="koran/">Koran</a>' +
       '<a class="tb' + (view === 'gebet' ? ' on' : '') + '" href="gebet/">Gebet</a>' +
       '<a class="tb' + (view === 'dua' ? ' on' : '') + '" href="dua/">Bittgebete</a>' +
+      '<a class="tb' + (view === 'vok' ? ' on' : '') + '" href="vok/">Vokabeln</a>' +
       '<button class="tb gear" id="open-set" aria-label="Einstellungen">' + GEAR + '</button>';
     top.appendChild(nav);
     document.getElementById('open-set').onclick = openSettings;
+    // schmale Bildschirme: Leiste ist wischbar, aktiven Reiter sichtbar machen
+    var onb = nav.querySelector('.tb.on'); if (onb && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, onb.offsetLeft - nav.offsetLeft - 50);
   }
   function lastPos() {
     try { var p = JSON.parse(store('elifba-last') || 'null'); if (!p) return null; var L = D.lessons.filter(function (x) { return x.id === p.l; })[0]; return L ? { L: L, s: p.s, n: p.n } : null; } catch (e) { return null; }
@@ -1868,6 +1871,13 @@
     topBar('dua');
     window.DUAS({ esc: esc, store: store, kArNum: kArNum,
       qWords: function (k) { var o = K.set; K.set = 'h'; var r = kWords(k).w; K.set = o; return r; },
+      stopOthers: function () { audio.pause(); TTS.stop(); } });
+  }
+  else if (view === 'vok' && window.VOK) {
+    // Vokabeln (vok/vok.js): häufigste Koranwörter, Diyanet-Schrift über kWords mit eigenem Satz 'v'
+    topBar('vok');
+    window.VOK({ esc: esc, store: store, sname: sname, kArNum: kArNum,
+      qWords: function (k) { var o = K.set; K.set = 'v'; var r = kWords(k).w; K.set = o; return r; },
       stopOthers: function () { audio.pause(); TTS.stop(); } });
   }
   else if (view === 'gebet' && window.GEBET) {
