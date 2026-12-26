@@ -1191,14 +1191,14 @@
   function kIsBase(c) { var o = c.charCodeAt(0); return (o >= 0x621 && o <= 0x64A) || o === 0x671; }
   // Medina-Farbschema wie im Tajwīd-Mushaf des König-Fahd-Komplexes: Farbe, Regel, Erklärung, Diyanet-Regeln (r) und abgeleitete Zeichen (x)
   var KMED = [
-    { c: '#a51d1d', t: 'Notwendige Dehnung', d: 'Halte den Vokal sechs Zählzeiten lang.', s: 'Medd-i lâzım', r: ['M.Lazım'], x: [] },
-    { c: '#e3342b', t: 'Verbundene und getrennte Dehnung', d: 'Halte den Vokal vier oder fünf Zählzeiten lang.', s: 'Medd-i muttasıl · Medd-i munfasıl', r: ['M.Mut.', 'M.Mun.'], x: [] },
-    { c: '#ef7d22', t: 'Dehnung beim Anhalten', d: 'Halte den Vokal länger (2, 4 oder 6 Zählzeiten), wenn du auf diesem Wort anhältst.', s: 'Medd-i ârız · Medd-i lîn', r: [], x: [14] },
-    { c: '#c8961c', t: 'Gedehnt, aber nicht geschrieben', d: 'Ein langer Vokal, der als kleines Zeichen statt als voller Buchstabe geschrieben ist. 2 Zählzeiten.', s: 'Medd-i tabîî (kleines Elif, Sıla)', r: [], x: [15] },
-    { c: '#2f9e44', t: 'Nasalierung', d: 'Zwei Zählzeiten Nasalklang: Ghunna, Ikhfāʾ, Idghām mit Ghunna und Iqlāb.', s: 'Ğunne · İhfâ · İdğâm maʿal-ğunne · İklâb', r: ['İ.M.Günne', 'İklab', 'İhfa', 'Dudak İ.', 'İ.Misl.'], x: [18] },
+    { c: '#a51d1d', t: 'Notwendige Dehnung', d: 'Halte den Vokal sechs Zählzeiten lang.', s: 'Medd-i lâzım', r: [], x: [21] },
+    { c: '#e3342b', t: 'Verbundene und getrennte Dehnung', d: 'Halte den Vokal vier oder fünf Zählzeiten lang.', s: 'Medd-i muttasıl · Medd-i munfasıl', r: [], x: [22] },
+    { c: '#ef7d22', t: 'Dehnung beim Anhalten', d: 'Halte den Vokal länger (2, 4 oder 6 Zählzeiten), wenn du auf diesem Wort anhältst.', s: 'Medd-i ârız · Medd-i lîn', r: [], x: [14, 23] },
+    { c: '#c8961c', t: 'Gedehnt, aber nicht geschrieben', d: 'Ein langer Vokal, der als kleines Zeichen statt als voller Buchstabe geschrieben ist. 2 Zählzeiten.', s: 'Medd-i tabîî (kleines Elif, Sıla)', r: [], x: [15, 24] },
+    { c: '#2f9e44', t: 'Nasalierung', d: 'Zwei Zählzeiten Nasalklang: Ghunna, Ikhfāʾ, Idghām mit Ghunna und Iqlāb.', s: 'Ğunne · İhfâ · İdğâm maʿal-ğunne · İklâb', r: [], x: [18, 25] },
     { c: '#3236c9', t: 'Schwere Buchstaben', d: 'Voll und schwer ausgesprochen, sodass sie den Mund füllen: خ ص ض غ ط ق ظ und das schwere Rā.', s: 'Tefhîm', r: [], x: [16] },
-    { c: '#3d9be9', t: 'Nachhallende Buchstaben', d: 'Ein leichter Nachhall bei ق ط ب ج د, wenn sie ein Sukūn tragen.', s: 'Kalkale', r: ['Kalkale'], x: [] },
-    { c: '#9a9a9a', t: 'Stumme Buchstaben', d: 'Im Text geschrieben, aber nicht ausgesprochen (Verbindungs-Elif, Lām vor Sonnenbuchstaben, Buchstabe vor einem Idghām ohne Ghunna).', s: 'Hemze-i vasl · Lâm-ı şemsiyye · İdğâm bilâ ğunne', r: [], x: [17] }
+    { c: '#3d9be9', t: 'Nachhallende Buchstaben', d: 'Ein leichter Nachhall bei ق ط ب ج د, wenn sie ein Sukūn tragen.', s: 'Kalkale', r: [], x: [26] },
+    { c: '#9a9a9a', t: 'Stumme Buchstaben', d: 'Im Text geschrieben, aber nicht ausgesprochen (Verbindungs-Elif, Lām vor Sonnenbuchstaben, Buchstabe vor einem Idghām ohne Ghunna).', s: 'Hemze-i vasl · Lâm-ı şemsiyye · İdğâm bilâ ğunne', r: [], x: [17, 27] }
   ];
   function kTjs() { return store('elifba-tjs') || 'medina'; } // Farbschema: medina (Standard) | heft
   /* Medina-Farbschema: Regeln, die die Diyanet-Daten nicht kennzeichnen, aus der Schreibung ableiten.
@@ -1206,7 +1206,7 @@
      Sichtbar nur mit html.tjm (Koran und Rezitieren), sonst erben die Zeichen die Farbe. */
   var MV_F = /[\u064E\u064B\u0670]/, MV_D = /[\u064F\u064C\u0657]/, MV_K = /[\u0650\u064D\u06EA\u0656]/,
     MV_ANY = /[\u064B-\u0652\u0654\u0656\u0657\u0670\u06EA]/, MV_SUK = /\u0652/, HEAVY = 'خصضغطقظ';
-  function kMedMark(C) {
+  function kMedMark(C, T) {
     var Lt = [], wi = 0, i, q;
     for (i = 0; i < C.length; i++) {
       var c = C[i].c;
@@ -1257,6 +1257,18 @@
       if ((L.r === 6 || L.r === 11 || L.r === 12) && prevR !== L.r) L.x = 17;
       prevR = L.r;
     }
+    if (T !== null && T !== undefined) {
+      // Medina-Färbung aus den quran.com-Tajwīd-Daten (Buchstabe für Buchstabe auf den Diyanet-Text übertragen):
+      // nur die schweren Buchstaben (x16) bleiben aus der eigenen Regel, alles andere kommt aus den Daten
+      var bi = [], CODE = { a: 21, b: 22, c: 23, d: 24, e: 25, f: 26, g: 27 };
+      for (q = 0; q < Lt.length; q++) {
+        var L2 = Lt[q]; if (!L2) continue; if (L2.c !== '\u0640') bi.push(L2);
+        L2.x = (HEAVY.indexOf(L2.c) >= 0 || (L2.c === 'ر' && rHeavy(q))) ? 16 : 0;
+      }
+      String(T).split(',').forEach(function (it) { if (!it) return; var L = bi[parseInt(it.slice(0, -1), 16)]; if (L) L.x = CODE[it.slice(-1)]; });
+      Lt.forEach(function (L) { if (L && L.x) for (var k = L.i; k < L.e; k++) C[k].x = L.x; });
+      return;
+    }
     // Dehnung beim Anhalten: Dehnungsbuchstabe (oder Līn) vor dem letzten Buchstaben des Verses
     var E = Lt[last], M = at(last - 1);
     if (M && free(M) && free(E) && E.c !== 'ا' && E.mk.indexOf('\u0651') < 0) {
@@ -1265,6 +1277,7 @@
     }
     Lt.forEach(function (L) { if (L && L.x) for (var k = L.i; k < L.e; k++) C[k].x = L.x; });
   }
+  var KWQ = /[\u06D6-\u06DC\u06DF\u06E0\u06E2]/;
   function kWords(k) {
     if (kWordCache[k]) return kWordCache[k];
     var seg = window.DIY[K.set][k] || [], used = {}, C = [];
@@ -1282,18 +1295,22 @@
       var t = (n < C.length && C[n].c !== ' ' && 'اويى'.indexOf(C[n].c) >= 0) ? n : b;
       C[t].m = 1;
     }
-    kMedMark(C);
+    kMedMark(C, /^\d+$/.test(String(K.set)) && window.DIYT ? window.DIYT[k] : null);
     var out = [''], cur = null, buf = '';
     function flush() { if (!buf) return; var h = cur.x ? '<i class="x' + cur.x + '">' + buf + '</i>' : buf; h = cur.r ? '<i class="r' + cur.r + '">' + h + '</i>' : h; out[out.length - 1] += cur.m ? '<span class="mdl">' + h + '</span>' : h; buf = ''; }
+    // Pausezeichen getrennt über das Wortende setzen, damit sie nicht in Tanwīn und Haraka ragen
+    var wq = '';
+    function wqf() { if (wq) { out[out.length - 1] += '<span class="wq" aria-hidden="true">\u00a0' + wq + '</span>'; wq = ''; } }
     for (i = 0; i < C.length; i++) {
       var x = C[i]; if (x.skip) continue;
-      if (x.c === ' ') { flush(); cur = null; if (out[out.length - 1] !== '') out.push(''); continue; }
+      if (KWQ.test(x.c)) { wq += x.c; continue; }
+      if (x.c === ' ') { flush(); wqf(); cur = null; if (out[out.length - 1] !== '') out.push(''); continue; }
       // Markierung gilt für den ganzen Buchstaben samt Zeichen
       var m = x.m; if (!kIsBase(x.c) && cur) m = cur.m;
       if (!cur || cur.r !== x.r || cur.m !== m || cur.x !== (x.x || 0)) { flush(); cur = { r: x.r, m: m, x: x.x || 0 }; }
       buf += x.c;
     }
-    flush();
+    flush(); wqf();
     if (out[out.length - 1] === '') out.pop();
     // Rabb (wenn Allah gemeint ist) rot wie in der PDF: Wortliste aus der PDF
     var rb = (window.DIYR && window.DIYR[K.set] && window.DIYR[K.set][k]) || [];
@@ -1387,7 +1404,7 @@
   }
   function kFitD() {
     var pg = app.querySelector('.dpage'); if (!pg) return;
-    pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
+    pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd'); kFitOvf(pg);
     // Surenkopf: lange Zeilen (z. B. „مِائَتَانِ وَسَبْعٌ وَعِشْرُونَ اٰيَةً“) verkleinern, damit sie in die Kartusche passen
     [].forEach.call(pg.querySelectorAll('.dhb.orn'), function (b) {
       var c = b.querySelector('.dhc'), n = b.querySelector('.dhn'), r = b.querySelector('.dhr'); if (!c) return;
@@ -1434,13 +1451,24 @@
     pg.style.fontSize = '20px'; pg.classList.add('meas');
     var mx = 0; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { mx = Math.max(mx, l.scrollWidth); });
     pg.classList.remove('meas');
-    var pad = 0.08 * 20 * 2 + 1.5 * 20, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
+    var pad = 0.08 * 20 * 2 + 2.1 * 20, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
     pg.style.fontSize = fs.toFixed(2) + 'px';
     pg.style.width = KZOOM > 1 ? Math.round(avail * KZOOM) + 'px' : '';
     wrap.classList.toggle('zoomed', KZOOM > 1);
     // Rahmen und Abstände: nachmessen und verkleinern, bis keine Zeile übersteht
-    for (var it = 0; it < 4; it++) {
-      var r = 1; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { if (l.scrollWidth > l.clientWidth) r = Math.min(r, l.clientWidth / l.scrollWidth); });
+    kFitOvf(pg);
+  }
+  function kFitOvf(pg) {
+    if (!pg.classList.contains('book')) return;
+    var fs = parseFloat(pg.style.fontSize) || 20;
+    for (var it = 0; it < 6; it++) {
+      // Breite aus den Wortkästen (scrollWidth zählt überhängende Haraka mit und würde die Schrift unnötig verkleinern)
+      var r = 1; [].forEach.call(pg.querySelectorAll('.dl'), function (l) {
+        var k = l.children, w = 0, gap = parseFloat(getComputedStyle(l).columnGap) || 0;
+        for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width;
+        w += gap * Math.max(0, k.length - 1);
+        if (w > l.clientWidth) r = Math.min(r, l.clientWidth / w);
+      });
       if (r >= 1) break; fs = fs * r * 0.985; pg.style.fontSize = fs.toFixed(2) + 'px';
     }
   }
@@ -1458,8 +1486,9 @@
       m.x.forEach(function (n) { sel.push('i.x' + n); });
       css += sel.map(function (q) { return 'html.tj.tjm .dpage ' + q + ',html.tj.tjm .hz-w ' + q; }).join(',') + '{color:' + m.c + ';filter:none}';
     });
-    ['M.T.', 'İ.B.Günne', 'İ.Mütec.', 'İ.Mütek.'].forEach(function (k) { var n = KDRULE.indexOf(k); css += 'html.tj.tjm .dpage i.r' + n + ',html.tj.tjm .hz-w i.r' + n + '{color:inherit;filter:none}'; });
-    css += 'html.tj.tjm .dpage .lfz,html.tj.tjm .dpage .lfz i,html.tj.tjm .hz-w .lfz i{color:inherit!important}html.tj.tjm .dpage .lfz i.x16,html.tj.tjm .hz-w .lfz i.x16{color:' + KMED[5].c + '!important}';
+    KDRULE.slice(1).forEach(function (k) { var n = KDRULE.indexOf(k); css += 'html.tj.tjm .dpage i.r' + n + ',html.tj.tjm .hz-w i.r' + n + '{color:inherit;filter:none}'; });
+    css += 'html.tj.tjm .dpage .lfz,html.tj.tjm .dpage .lfz i,html.tj.tjm .hz-w .lfz i{color:inherit!important}';
+    KMED.forEach(function (m) { css += m.x.map(function (n) { return 'html.tj.tjm .dpage .lfz i.x' + n + ',html.tj.tjm .hz-w .lfz i.x' + n; }).join(',') + '{color:' + m.c + '!important}'; });
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   })();
   function kArNum(n) { return String(n).replace(/\d/g, function (d) { return String.fromCharCode(0x660 + +d); }); }
@@ -1470,7 +1499,9 @@
       kdLoading[set] = [];
       var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e4';
       var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
-      sc.onload = function () { done(true); }; sc.onerror = function () { done(false); };
+      // danach die Medina-Tajwīd-Daten (koran/t*.js) für denselben Juz
+      sc.onload = function () { var t = document.createElement('script'); t.src = 'koran/t' + set + '.js?v=t1'; t.onload = t.onerror = function () { done(true); }; document.head.appendChild(t); };
+      sc.onerror = function () { done(false); };
       document.head.appendChild(sc);
     }
     kdLoading[set].push(cb);

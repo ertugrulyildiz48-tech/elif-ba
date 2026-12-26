@@ -518,10 +518,10 @@ button.klg-i { border: 1.5px solid var(--hair, #ccc); border-radius: 999px; back
 button.klg-i[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .klg-d { max-width: 640px; margin: 10px auto 4px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: var(--r); font: 15px/1.5 var(--de); }
 .klg-d p { margin: 4px 0 0; }
-.dpage.book .dl { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; height: 2.05em; }
-.dpage.book.meas .dl { display: inline-flex; width: max-content; gap: .25em; }
+.dpage.book .dl { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; height: 2.05em; column-gap: .3em; }
+.dpage.book.meas .dl { display: inline-flex; width: max-content; gap: .36em; }
 .dpage.book.meas { width: max-content !important; }
-.dpage.book .dl .t, .dpage.book .dl .dn { line-height: 2; }
+.dpage.book .dl .t, .dpage.book .dl .dn { line-height: 2; flex-shrink: 0; }
 .dpage .dn { cursor: pointer; border-radius: .2em; }
 .dpage .dn:active { background: #d9d9d9; }
 .dpage.book .dh { margin: .15em 0; }
@@ -620,7 +620,7 @@ button.klg-i[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0
 /* Diyanet „Wie im Buch“: Aussehen wie die gedruckte Rahle-Ausgabe (weiße Seite, Doppelrahmen in Schwarz/Grau, Surenkasten über zwei Zeilen) */
 .dpage.book { background: #fff; color: #111; border: 1.5px solid #d0d0d0; padding: .45em .55em .25em; }
 .dpage.book .dtop { display: flex; justify-content: space-between; align-items: baseline; font-size: .48em; line-height: 1.6; color: #555; padding: 0 1.1em .35em; }
-.dpage.book .dfr { border: 4px double #222; padding: .15em .45em; box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px #999; margin: 0 .2em; }
+.dpage.book .dfr { border: 4px double #222; padding: .2em .75em; box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px #999; margin: 0 .2em; }
 .dpage.book .dh { height: 4.1em; margin: 0; display: flex; align-items: center; }
 .dpage.book .dh.h1 { height: 2.05em; }
 .dpage.book .dh .ksura { width: 100%; height: 88%; padding: 0; border: 0; background: none; }
@@ -1122,3 +1122,6 @@ html.dark .dpage.book .dhb.orn { background: #1a1a1a; border-color: #bbb; color:
 html.dark .dpage.book .dhb.orn .dhn { color: #eee; }
 html.dark .dpage.book .dhb.orn .dhi { color: #eee; }
 html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
+/* Pausezeichen (ۚ ۖ ۗ …) als eigenes Element über dem Wortende: ragt nicht mehr in Tanwīn/Haraka */
+.dpage .wq { display: inline-block; width: .3em; position: relative; top: .02em; font-size: .85em; line-height: 0; white-space: nowrap; pointer-events: none; text-align: center; }
+.hz-w .t.hw-hid .wq { visibility: hidden; }
