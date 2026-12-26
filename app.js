@@ -1079,6 +1079,7 @@
     var nav = document.createElement('nav'); nav.className = 'tnav';
     nav.innerHTML = '<a class="tb' + (view === 'lektionen' ? ' on' : '') + '" href="./">Lektionen</a>' +
       '<a class="tb' + (view === 'koran' ? ' on' : '') + '" href="koran/">Koran</a>' +
+      '<a class="tb' + (view === 'hifz' ? ' on' : '') + '" href="rezitieren/">Rezitieren</a>' +
       '<a class="tb' + (view === 'gebet' ? ' on' : '') + '" href="gebet/">Gebet</a>' +
       '<a class="tb' + (view === 'dua' ? ' on' : '') + '" href="dua/">Bittgebete</a>' +
       '<a class="tb' + (view === 'vok' ? ' on' : '') + '" href="vok/">Vokabeln</a>' +
@@ -1226,7 +1227,7 @@
       var parts = [];
       l[1].forEach(function (x) {
         var W = kWords(x[0]); for (var u in W.used) used[u] = 1;
-        for (var i = x[1]; i < x[2]; i++) parts.push('<span class="t" data-a="' + x[0] + '">' + W.w[i] + '</span>');
+        for (var i = x[1]; i < x[2]; i++) parts.push('<span class="t" data-a="' + x[0] + '" data-w="' + i + '">' + W.w[i] + '</span>');
         if (x[2] >= W.w.length) parts.push('<span class="dn" data-a="' + x[0] + '" role="button" aria-label="Vers ' + x[0] + ' anhören"><b>' + kArNum(x[0].split(':')[1]) + '</b></span>');
       });
       h += '<div class="dl">' + parts.join('') + '</div>';
@@ -1864,7 +1865,7 @@
   if (id === '' && q !== null) id = q;
   var L = id === '' || id === undefined ? null : D.lessons.filter(function (x) { return String(x.id) === String(id); })[0];
   // alte Koran-Links ohne „koran/“ (z. B. …/elif-ba/#p1) auf die Koran-Seite umleiten
-  if (view !== 'koran' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
+  if (view !== 'koran' && view !== 'hifz' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
   if (view === 'koran') { topBar('koran'); koranPage(); }
   else if (view === 'dua' && window.DUAS) {
     // Bittgebete (dua/dua.js, Ḥiṣn al-Muslim): Diyanet-Schrift über kWords mit eigenem Satz 'h'
@@ -1878,6 +1879,18 @@
     topBar('vok');
     window.VOK({ esc: esc, store: store, sname: sname, kArNum: kArNum,
       qWords: function (k) { var o = K.set; K.set = 'v'; var r = kWords(k).w; K.set = o; return r; },
+      stopOthers: function () { audio.pause(); TTS.stop(); } });
+  }
+  else if (view === 'hifz' && window.HIFZ && window.HMATCH) {
+    // Reiter „Rezitieren“ (rezitieren/hifz.js): immer Diyanet-Mushaf, nutzt die Koran-Funktionen von hier
+    topBar('hifz');
+    KDIY = true; kMode(); K.max = KMAX;
+    window.HIFZ({ app: app, esc: esc, store: store, sname: sname, arnum: arnum, kArNum: kArNum, D: D, K: K, PREF: PREF, applyPrefs: applyPrefs, openSettings: openSettings,
+      KSURA: function () { return KSURA; }, KLAST: KLAST, KNAME_AR: KNAME_AR, KDRULE: KDRULE, KDESC: KDESC, KREC: KREC,
+      kSetOf: kSetOf, kLoadD: kLoadD, kWords: kWords, kDiyBook: kDiyBook, kFitD: kFitD, kPageOf: kPageOf, kStartList: kStartList, kJuz: kJuz,
+      kDeLoad: kDeLoad, kDeText: kDeText, kDeJuz: kDeJuz, kDeSay: kDeSay,
+      juzRange: function (j) { var a = KSTART[KJUZ[j - 1] - 1], b = KJUZ[j] <= KLAST ? KSTART[KJUZ[j] - 1] : [115, 1], s = b[0], n = b[1] - 1; if (n < 1) { s--; n = KSURA[s][1]; } return [a[0] + ':' + a[1], s + ':' + n]; },
+      zoom: function (v) { if (v !== undefined) KZOOM = v; return KZOOM; },
       stopOthers: function () { audio.pause(); TTS.stop(); } });
   }
   else if (view === 'gebet' && window.GEBET) {
