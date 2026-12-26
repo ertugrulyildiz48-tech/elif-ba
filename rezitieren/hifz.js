@@ -15,7 +15,7 @@ window.HIFZ = function (A) {
   var P = {
     view: g('view', 'mushaf'),          // mushaf | vers
     tr: g('tr', '0') === '1',           // deutsche Bedeutung
-    col: g('col', A.PREF.tj ? 'heft' : 'aus'), // aus | heft | medina
+    col: A.PREF.tj ? (store('elifba-tjs') || 'medina') : 'aus', // aus | heft | medina (gemeinsam mit dem Koran-Reiter)
     size: +g('size', '1'),              // 1 … 2
     rate: +g('rate', '1'),
     reps: +g('reps', '1'),              // jeden Vers n× hören
@@ -24,13 +24,14 @@ window.HIFZ = function (A) {
     cur: g('cur', '1') === '1',         // aktuelles Wort markieren
     turn: g('turn', '1') === '1',       // automatisch umblättern
     buzz: g('buzz', '1') === '1',       // Vibration bei Fehler
+    beep: g('beep', '1') === '1',       // kurzer Ton bei Fehler
     lreps: +g('lreps', '3')             // Auswendig lernen: so oft vorher anhören
   };
   function thr() { return P.strict === 'l' ? 0.6 : P.strict === 'g' ? 0.8 : 0.7; }
   function applyCol() {
     var r = document.documentElement;
-    A.PREF.tj = P.col !== 'aus'; store('elifba-tj', A.PREF.tj ? '1' : '0'); A.applyPrefs();
-    r.classList.toggle('tjm', P.col === 'medina');
+    A.PREF.tj = P.col !== 'aus'; store('elifba-tj', A.PREF.tj ? '1' : '0'); if (A.PREF.tj) store('elifba-tjs', P.col);
+    A.applyPrefs(); r.classList.toggle('tjm', P.col === 'medina');
   }
 
   /* ---------- Tajwīd-Farben: Namen, Erklärung, Medina-Farbschema ---------- */
@@ -45,25 +46,18 @@ window.HIFZ = function (A) {
     'İ.M.Günne': 'İdğâm maʿal-ğunne', 'İ.B.Günne': 'İdğâm bilâ ğunne', 'İklab': 'İklâb', 'İhfa': 'İhfâ', 'Dudak İ.': 'İhfâ-i şefevî',
     'İ.Misl.': 'İdğâm-ı misleyn', 'İ.Mütec.': 'İdğâm-ı mütecâniseyn', 'İ.Mütek.': 'İdğâm-ı mütekâribeyn', 'Kalkale': 'Kalkale'
   };
-  var MED = [ // Medina-Farbschema (wie im Tajwīd-Mushaf des König-Fahd-Komplexes)
-    { c: '#9b1c1c', t: 'Notwendige Dehnung', d: 'Halte den Vokal sechs Zählzeiten lang.', r: ['M.Lazım'] },
-    { c: '#e0312b', t: 'Verbundene und getrennte Dehnung', d: 'Halte den Vokal vier oder fünf Zählzeiten lang.', r: ['M.Mut.', 'M.Mun.'] },
-    { c: '#2f9e44', t: 'Nasalierung', d: 'Zwei Zählzeiten Nasalklang (Ghunna): Idghām mit Ghunna, Ikhfāʾ, Iqlāb, Ikhfāʾ an den Lippen, gleiche Buchstaben.', r: ['İ.M.Günne', 'İklab', 'İhfa', 'Dudak İ.', 'İ.Misl.'] },
-    { c: '#3d8fe0', t: 'Nachhallende Buchstaben', d: 'Ein leichter Nachhall bei ق ط ب ج د, wenn sie ein Sukūn tragen.', r: ['Kalkale'] },
-    { c: '#9a9a9a', t: 'Nicht ausgesprochen', d: 'Geschrieben, aber in den nächsten Buchstaben hineingezogen: Idghām ohne Ghunna, verwandte und nahe Buchstaben.', r: ['İ.B.Günne', 'İ.Mütec.', 'İ.Mütek.'] }
-  ];
+  var MED = A.KMED; // Medina-Farbschema (Farben und CSS kommen aus app.js)
   (function () {
-    var css = 'html.tj.tjm .dpage i.r1,html.tj.tjm .hz-w i.r1{color:inherit!important;filter:none!important}';
-    MED.forEach(function (m) { m.r.forEach(function (k) { var i = A.KDRULE.indexOf(k); if (i > 0) css += 'html.tj.tjm .dpage i.r' + i + ',html.tj.tjm .hz-w i.r' + i + '{color:' + m.c + '}'; }); });
+    var css = '';
     for (var i = 1; i < A.KDRULE.length; i++) { var r = A.D.rules[A.KDRULE[i]]; if (r) css += 'html.tj .hz-w i.r' + i + '{color:' + r.color + '}html.dark.tj .hz-w i.r' + i + '{filter:brightness(1.7)}'; }
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   })();
   function ruleColor(k) {
-    if (P.col === 'medina') { for (var i = 0; i < MED.length; i++) if (MED[i].r.indexOf(k) > -1) return MED[i].c; if (k === 'M.T.') return 'var(--bg)'; }
+    if (/^m\d$/.test(k)) return MED[+k.slice(1)].c;
     return (A.D.rules[k] || {}).color || '#111';
   }
   function legendItems() {
-    if (P.col === 'medina') return MED.map(function (m) { return { c: m.c, t: m.t, d: m.d, sub: m.r.map(function (k) { return RT[k]; }).join(' · ') }; });
+    if (P.col === 'medina') return MED.map(function (m) { return { c: m.c, t: m.t, d: m.d, sub: m.s }; });
     var by = {}, out = [];
     A.KDRULE.slice(1).forEach(function (k) {
       var r = A.D.rules[k]; if (!r) return;
@@ -78,12 +72,24 @@ window.HIFZ = function (A) {
     var it = legendItems();
     sheet('Tajwīd-Farben', '<p class="hz-note">' + (P.col === 'medina' ? 'Farben wie im Tajwīd-Mushaf aus Medina, eingesetzt in deinen Diyanet-Mushaf.' : 'Farben wie in deinem Heft Elif Ba Ikra, eingesetzt in deinen Diyanet-Mushaf.') + ' Jede Farbe steht für eine Regel.</p>' +
       '<ul class="hz-leg">' + it.map(function (x) { return '<li><i style="background:' + x.c + '"></i><div><b>' + esc(x.t) + '</b><small class="hz-lt">' + esc(x.sub) + '</small><p>' + esc(x.d) + '</p></div></li>'; }).join('') + '</ul>' +
-      (P.col === 'medina' ? '<p class="hz-note">Die natürliche Dehnung (2 Zählzeiten) ist wie im Medina-Mushaf nicht eingefärbt. Im Farbschema „Wie im Heft“ ist sie blau.</p>' : '') + '<p class="hz-note">Noch ohne Farbe: Dehnung beim Anhalten (Medd-i ârız), Medd-i lîn, schwere Buchstaben und stumme Buchstaben. Das Farbschema stellst du am Zahnrad um.</p>');
+      (P.col === 'medina' ? '<p class="hz-note">Die natürliche Dehnung mit vollem Buchstaben (Medd-i tabîî) bleibt wie im Medina-Mushaf schwarz. Das Farbschema „Wie im Heft“ stellst du am Zahnrad ein.</p>' : '<p class="hz-note">Noch ohne Farbe: Dehnung beim Anhalten, schwere und stumme Buchstaben. Die gibt es im Farbschema „Medina-Farben“ am Zahnrad.</p>'));
   }
   function wordRules(html) {
-    var o = [], re = /class="r(\d+)"/g, m;
-    while ((m = re.exec(html))) { var k = A.KDRULE[+m[1]]; if (k && o.indexOf(k) < 0) o.push(k); }
+    var o = [], re = /class="([rx])(\d+)"/g, m;
+    if (P.col === 'medina') {
+      var h = html.replace(/<span class="lfz">[\s\S]*?<\/span>/g, function (x) { return x.replace(/class="r\d+"/g, ''); });
+      while ((m = re.exec(h))) {
+        var n = +m[2], key = m[1] === 'x' ? n : A.KDRULE[n];
+        for (var i = 0; i < MED.length; i++) if ((m[1] === 'x' ? MED[i].x : MED[i].r).indexOf(key) > -1 && o.indexOf('m' + i) < 0) o.push('m' + i);
+      }
+      return o.sort();
+    }
+    while ((m = re.exec(html))) { if (m[1] !== 'r') continue; var k = A.KDRULE[+m[2]]; if (k && o.indexOf(k) < 0) o.push(k); }
     return o;
+  }
+  function ruleLi(r) {
+    if (/^m\d$/.test(r)) { var x = MED[+r.slice(1)]; return '<li><i style="background:' + x.c + '"></i><div><b>' + esc(x.t) + '</b><small class="hz-lt">' + esc(x.s) + '</small><p>' + esc(x.d) + '</p></div></li>'; }
+    return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p></div></li>';
   }
 
   /* ---------- Daten ---------- */
@@ -171,6 +177,7 @@ window.HIFZ = function (A) {
     '<div class="hz-menu" id="hz-menu" hidden>' +
     '<button data-m="listen"><span>Hören</span>' + ic('play') + '</button>' +
     '<button data-m="recite"><span>Rezitieren</span>' + ic('mic') + '</button>' +
+    '<button data-m="hide"><span>Verdeckt rezitieren</span>' + ic('eyeoff') + '</button>' +
     '<button data-m="test"><span>Test</span>' + ic('test') + '</button>' +
     '<button data-m="learn"><span>Auswendig lernen</span>' + ic('learn') + '</button></div>';
   document.body.appendChild(bar);
@@ -411,6 +418,17 @@ window.HIFZ = function (A) {
 
   /* Mitlesen: R = laufende Erkennung */
   var R = null;
+  var actx = null;
+  function beep() { // kurzer tiefer Ton „dut“ bei einem Fehler
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      actx = actx || new C(); if (actx.state === 'suspended') actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.value = 330; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.start(t); o.stop(t + 0.25);
+    } catch (e) {}
+  }
   function recStart(opt) {
     if (!STT.kind()) { noStt(); return false; }
     stopPlay(true); A.stopOthers();
@@ -475,7 +493,7 @@ window.HIFZ = function (A) {
         if (!dup) { H.mist.push({ g: x, k: at.key, w: at.w, t: st, said: r.said[x - r.g0] || '' }); newMist++; }
       }
     }
-    if (newMist) { saveMist(); if (P.buzz && navigator.vibrate) navigator.vibrate(120); }
+    if (newMist) { saveMist(); if (P.buzz && navigator.vibrate) navigator.vibrate(120); if (P.beep) beep(); }
     R.base = H.cur; R.anchor = R.anchor; R.skip = 0;
     paint();
   }
@@ -706,7 +724,7 @@ window.HIFZ = function (A) {
         '<button class="hz-btn ghost wide" data-act="vdet" data-a="' + k + '">' + ic('book') + ' Versdetails öffnen</button>' +
         '<div class="hz-de-box" id="hz-wde"></div>' +
         '<button class="hz-card" data-act="single" data-a="' + k + '"><span class="hz-card-ic">' + ic('mic') + '</span><span><b>Im Einzelversmodus rezitieren</b><small>' + esc(ref(k)) + '</small></span>' + ic('chev') + '</button>' +
-        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Wort</b><ul class="hz-leg sm">' + rules.map(function (r) { return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p></div></li>'; }).join('') + '</ul>' : ''), 'pop');
+        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Wort</b><ul class="hz-leg sm">' + rules.map(ruleLi).join('') + '</ul>' : ''), 'pop');
       needW(s, function (okw) { var b = v.querySelector('#hz-wp'); var vv = okw && window.HW[s].v[k.split(':')[1]]; if (b && !(vv && vv[2][d])) { b.disabled = true; b.title = 'Kein genau passender Ausschnitt'; } });
       var q = k.split(':');
       A.kDeLoad([A.kDeJuz(+q[0], +q[1])], function () { var e = v.querySelector('#hz-wde'); if (e) e.innerHTML = '<small>Bedeutung des Verses</small><p>' + esc(A.kDeText(+q[0], +q[1])) + '</p>'; });
@@ -719,7 +737,7 @@ window.HIFZ = function (A) {
       var marked = bms().indexOf(k) > -1;
       var v = sheet(ref(k), '<p class="hz-ar hz-w quran" dir="rtl">' + W.map(function (w, i) { return '<span class="t" data-a="' + k + '" data-w="' + i + '">' + w + '</span>'; }).join(' ') + ' <span class="hz-vno">' + A.kArNum(+q[1]) + '</span></p>' +
         '<div class="hz-de-box" id="hz-vde"></div>' +
-        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Vers</b><ul class="hz-leg sm">' + rules.map(function (r) { return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p></div></li>'; }).join('') + '</ul>' : '') +
+        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Vers</b><ul class="hz-leg sm">' + rules.map(ruleLi).join('') + '</ul>' : '') +
         '<div class="hz-acts two"><button class="hz-btn ghost" data-act="listen1" data-a="' + k + '">' + ic('spk') + ' Vers anhören</button><button class="hz-btn ghost" data-act="de-say" data-a="' + k + '">' + ic('spk') + ' Deutsch anhören</button>' +
         '<button class="hz-btn ghost" data-act="from" data-a="' + k + '">' + ic('play') + ' Ab hier hören</button><button class="hz-btn ghost" data-act="bm" data-a="' + k + '">' + (marked ? '★ Gemerkt' : '☆ Merken') + '</button>' +
         '<button class="hz-btn ghost" data-act="rec-from" data-a="' + k + '">' + ic('mic') + ' Ab hier rezitieren</button><button class="hz-btn ghost" data-act="learn-from" data-a="' + k + '">' + ic('learn') + ' Auswendig lernen</button></div>');
@@ -804,6 +822,7 @@ window.HIFZ = function (A) {
       row('Genauigkeit', seg('strict', [['l', 'Locker'], ['n', 'Normal'], ['g', 'Genau']], P.strict), 'Locker verzeiht mehr, wenn die Erkennung ein Wort nicht ganz trifft.') +
       row('Aktuelles Wort unterstreichen', seg('cur', [['0', 'Aus'], ['1', 'An']], P.cur ? '1' : '0')) +
       row('Automatisch umblättern', seg('turn', [['0', 'Aus'], ['1', 'An']], P.turn ? '1' : '0')) +
+      row('Ton bei Fehler', seg('beep', [['0', 'Aus'], ['1', 'An']], P.beep ? '1' : '0')) +
       row('Vibration bei Fehler', seg('buzz', [['0', 'Aus'], ['1', 'An']], P.buzz ? '1' : '0')) +
       '<b class="hz-sub">Auswendig lernen</b>' +
       row('Vor dem Aufsagen anhören', seg('lreps', [['1', '1×'], ['2', '2×'], ['3', '3×'], ['5', '5×']], P.lreps)) +
@@ -816,7 +835,7 @@ window.HIFZ = function (A) {
       var name = b.parentNode.dataset.name, val = b.dataset.v;
       [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); });
       if (name === 'dark') { A.PREF.dark = val === '1'; store('elifba-dark', val); A.applyPrefs(); return; }
-      if (name === 'tr' || name === 'cur' || name === 'turn' || name === 'buzz') P[name] = val === '1';
+      if (name === 'tr' || name === 'cur' || name === 'turn' || name === 'buzz' || name === 'beep') P[name] = val === '1';
       else if (name === 'size' || name === 'rate' || name === 'reps' || name === 'lreps') P[name] = +val;
       else P[name] = val;
       sset(name, P[name] === true ? '1' : P[name] === false ? '0' : P[name]);
@@ -897,6 +916,7 @@ window.HIFZ = function (A) {
       var m = b.dataset.m, k = H.sel ? H.sel.k : firstKey(H.page);
       if (m === 'listen') playRange(k, rangeEnd(k));
       else if (m === 'recite') startRecite(null, false);
+      else if (m === 'hide') { H.hide = true; paint(); startRecite(null, false); }
       else if (m === 'test') testSheet();
       else if (m === 'learn') learnSheet();
       return;
@@ -934,5 +954,10 @@ window.HIFZ = function (A) {
   else { try { var lp = JSON.parse(store('elifba-h-pos') || 'null'); if (lp && lp.p) { start = lp.p; if (lp.k) H.sel = { k: lp.k, w: 0 }; } } catch (e) {} }
   render(start);
   status();
-  needQ(function () {});
+  // Aufruf aus dem Koran-Reiter: gewählte Funktion gleich starten
+  var go0 = null; try { go0 = sessionStorage.getItem('elifba-h-go'); sessionStorage.removeItem('elifba-h-go'); } catch (e) {}
+  needQ(function () {
+    if (!go0) return;
+    var b0 = document.querySelector('#hz-menu button[data-m="' + go0 + '"]'); if (b0) b0.click();
+  });
 };

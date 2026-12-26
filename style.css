@@ -1058,3 +1058,13 @@ body.hz-busy .hz-toast { bottom: 190px; }
 .hz-trl { max-width: 760px; margin: 10px auto 0; }
 @media (max-width: 420px) { .hz-tool { min-width: 46px; height: 46px; padding: 0 10px; } .hz-fbtn { padding: 0 12px; font-size: 15px; } .hz-fab { width: 62px; height: 62px; } .hz-tools { gap: 7px; } .hz-menu button { min-width: 210px; } }
 .hz-de, .hz-trl .ktv { font-family: var(--de); }
+
+/* Koran-Reiter: runder Knopf Hören / Rezitieren / Test */
+.kq { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 13; font-family: var(--de); }
+.kq .hz-menu { right: 0; bottom: calc(100% + 12px); }
+body:has(.kplayer:not([hidden])) .kq { bottom: calc(108px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .kq .hz-menu { right: 0; } }
+.klm { margin: 22px 0 8px; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; font-family: var(--de); }
+.klm-h { display: block; font-size: 16px; margin-bottom: 6px; }
+.klm .sh-note { margin: 8px 0 0; }
+.lfz i { color: inherit !important; filter: none !important; }
