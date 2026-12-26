@@ -1299,17 +1299,38 @@
     var rb = (window.DIYR && window.DIYR[K.set] && window.DIYR[K.set][k]) || [];
     return (kWordCache[k] = { w: out.map(function (w, i) { return rb.indexOf(i) >= 0 ? kRed(w) : kDeco(w); }), used: used });
   }
-  // Offenbarungsort je Sure (1 = Medina), nach quran.com / Tanzil
-  var KMDN = '011110011000100000000101000000001000000000000011100000101111111111000000000100000000000000000000011000000000010000';
+  // Offenbarungsort je Sure (1 = Medina) wie in den Surenköpfen des Diyanet-Mushafs (Rahle Boy 2018); 55 = „mekkanisch oder medinensisch“
+  var KMDN = '011110011000000000000101000000001000000000000011100000101111111111000000000100000000000000000000011000000000010011';
   var KICON = {
-    mekka: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.2 12 5l8.5 3.2v10.3L12 21.7l-8.5-3.2z"/><path d="M3.5 8.2 12 11.4l8.5-3.2M12 11.4v10.3"/><path d="M3.5 11 12 14.2l8.5-3.2" stroke-width="2.6"/><path d="M14.6 15.6v4.3l2.4-.9v-4.3z" class="f"/></svg>',
-    medina: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21.5h19"/><path d="M4.5 21.5v-6.5h11v6.5"/><path d="M5.6 15a4.4 4.4 0 0 1 8.8 0"/><path d="M10 10.6V8.8M10 8.8l-.6-.9h1.2z"/><path d="M8.6 21.5v-3a1.4 1.4 0 0 1 2.8 0v3"/><path d="M18.5 21.5V9.5M17.3 9.5h2.4M17.6 12.5h1.8M18.5 9.5V6.6M18.5 6.6 17.8 5.6h1.4zM18.5 5.6V3.8"/></svg>'
+    mekka: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.2 12 4.2l8.5 3-8.5 3.1z" class="c" opacity=".55"/><path d="M3.5 7.2 12 10.3v11L3.5 18.2z" class="c" opacity=".85"/><path d="M12 10.3 20.5 7.2v11L12 21.3z" class="c"/><path d="M3.5 9.4 12 12.5v1.5L3.5 10.9z" fill="#d1ac45"/><path d="M12 12.5 20.5 9.4v1.5L12 14z" fill="#bf9a35"/><path d="M14.6 15v4.6l2.6-.95v-4.6z" fill="#bf9a35"/></svg>',
+    medina: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 21.5h20.4" class="s" stroke-width="1.2" stroke-linecap="round"/><path d="M3.2 21.5v-6.3h12.6v6.3z" class="b s" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.2 15.2c0-3 1.9-4.9 4.3-5.6 2.4.7 4.3 2.6 4.3 5.6z" fill="#2f7d4f"/><path d="M9.5 9.6V7.4" class="s"/><circle cx="9.5" cy="6.9" r=".9" class="c"/><path d="M7.6 21.5v-2.6a1.9 1.9 0 0 1 3.8 0v2.6zM4.6 19.8v-1.5a.8.8 0 0 1 1.6 0v1.5zM12.8 19.8v-1.5a.8.8 0 0 1 1.6 0v1.5z" class="c"/><path d="M17.6 21.5V9.8h2.2v11.7z" class="b s" stroke-width="1.1" stroke-linejoin="round"/><path d="M17 9.8h3.4M17.2 13.6h3" class="s" stroke-width="1.1" stroke-linecap="round"/><path d="M17.9 9.8V7.6h1.6v2.2z" class="c"/><path d="M17.9 7.6l.8-3.6.8 3.6z" fill="#2f7d4f"/></svg>'
   };
+  // Verszahl als arabisches Zahlwort wie im Diyanet-Surenkopf („وَهِيَ اَرْبَعُ اٰيَاتٍ“, „وَهِيَ مِائَتَانِ وَسِتٌّ وَثَمَانُونَ اٰيَةً“)
+  function kAyahWords(n) {
+    var U3 = ['', '', '', 'ثَلَاثُ', 'اَرْبَعُ', 'خَمْسُ', 'سِتُّ', 'سَبْعُ', 'ثَمَانِي', 'تِسْعُ', 'عَشْرُ'],
+      U13 = ['', '', '', 'ثَلَاثَ', 'اَرْبَعَ', 'خَمْسَ', 'سِتَّ', 'سَبْعَ', 'ثَمَانِيَ', 'تِسْعَ'],
+      UC = ['', 'اِحْدٰى', 'اثْنَتَانِ', 'ثَلَاثٌ', 'اَرْبَعٌ', 'خَمْسٌ', 'سِتٌّ', 'سَبْعٌ', 'ثَمَانٍ', 'تِسْعٌ'],
+      T = ['', '', 'عِشْرُونَ', 'ثَلَاثُونَ', 'اَرْبَعُونَ', 'خَمْسُونَ', 'سِتُّونَ', 'سَبْعُونَ', 'ثَمَانُونَ', 'تِسْعُونَ'];
+    function lt100(x) {
+      if (x >= 3 && x <= 10) return U3[x] + ' اٰيَاتٍ';
+      if (x === 11) return 'اِحْدٰى عَشْرَةَ اٰيَةً';
+      if (x === 12) return 'اثْنَتَا عَشْرَةَ اٰيَةً';
+      if (x < 20) return U13[x - 10] + ' عَشْرَةَ اٰيَةً';
+      var u = x % 10, t = Math.floor(x / 10);
+      return (u ? UC[u] + ' وَ' : '') + T[t] + ' اٰيَةً';
+    }
+    var h = Math.floor(n / 100), r = n % 100;
+    if (!h) return lt100(r);
+    if (!r) return h === 1 ? 'مِائَةُ اٰيَةٍ' : 'مِائَتَا اٰيَةٍ';
+    return (h === 1 ? 'مِائَةٌ' : 'مِائَتَانِ') + ' وَ' + lt100(r);
+  }
   function kSuraBox(s) {
-    var md = KMDN.charAt(s - 1) === '1', ort = md ? 'Medina' : 'Mekka';
-    return '<span class="dhb"><span class="dhl" dir="ltr"><b>' + esc(sname(s)) + '</b><small>' + KSURA[s][1] + ' Verse</small></span>' +
-      '<span class="dhc"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + '</span><small>' + kArNum(KSURA[s][1]) + ' آيَة</small></span>' +
-      '<span class="dhr" dir="ltr" title="Offenbart in ' + ort + '"><span class="dhi">' + KICON[md ? 'medina' : 'mekka'] + '</span><small>' + ort + '</small></span></span>';
+    var c = KMDN.charAt(s - 1), md = c === '1', both = s === 55,
+      ort = both ? 'Mekka oder Medina' : md ? 'Medina' : 'Mekka',
+      pl = both ? 'مَكِّيَّةٌ اَوْ مَدَنِيَّةٌ' : md ? 'مَدَنِيَّةٌ' : 'مَكِّيَّةٌ';
+    var ic = both ? KICON.mekka + KICON.medina : KICON[md ? 'medina' : 'mekka'];
+    return '<span class="dhb orn"><span class="dhc"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + ' ' + pl + '</span><span class="ar ar2">وَهِيَ ' + kAyahWords(KSURA[s][1]) + '</span></span>' +
+      '<span class="dhr" title="' + esc(sname(s)) + ' · offenbart in ' + ort + '" aria-label="' + esc(sname(s)) + ', offenbart in ' + ort + '"><span class="dhi' + (both ? ' two' : '') + '">' + ic + '</span></span></span>';
   }
   function kDiyBook(p) {
     var Ls = window.DIYL[K.set][p], h = '', used = {}, nh = 0;
@@ -1338,6 +1359,12 @@
   function kFitD() {
     var pg = app.querySelector('.dpage'); if (!pg) return;
     pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
+    // Surenkopf: lange Zeilen (z. B. „مِائَتَانِ وَسَبْعٌ وَعِشْرُونَ اٰيَةً“) verkleinern, damit sie in die Kartusche passen
+    [].forEach.call(pg.querySelectorAll('.dhb.orn'), function (b) {
+      var c = b.querySelector('.dhc'); if (!c) return; c.style.fontSize = '';
+      var room = b.clientWidth * 0.6, w = c.scrollWidth;
+      if (w > room) c.style.fontSize = (room / w).toFixed(3) + 'em';
+    });
     kMarg(pg);
   }
   // Randzeichen wie im Diyanet-Mushaf (Rahle Boy 2018): Seite -> [[Zeile 0-14, j=Cüz-Anfang | h=Hizb | s=Secde]], Lage aus der PDF übernommen
@@ -1554,8 +1581,7 @@
     A.forEach(function (x) { var j = kDeJuz(x[0], x[1]); if (js.indexOf(j) < 0) js.push(j); });
     kDeLoad(js, function () {
       if (K.page !== p || !document.getElementById('k-trl')) return;
-      var op = store('elifba-k-tropen') === '1';
-      var h = '<div class="ktrt"><button class="ktrtog" id="k-trtog" aria-expanded="' + op + '"><span class="ktrh">Bedeutung auf Deutsch</span><span class="ktrar" aria-hidden="true">▾</span></button><button class="kbtn" id="k-trall"><span class="play" aria-hidden="true">▶</span> Seite auf Deutsch anhören</button></div><div class="ktrb"' + (op ? '' : ' hidden') + '>';
+      var h = '<div class="ktrt"><h3 class="ktrh">Bedeutung auf Deutsch</h3><button class="kbtn" id="k-trall"><span class="play" aria-hidden="true">▶</span> Seite auf Deutsch anhören</button></div><div class="ktrb">';
       A.forEach(function (x) {
         h += '<p class="ktv" data-a="' + x[0] + ':' + x[1] + '" role="button"><button class="ktsay" data-a="' + x[0] + ':' + x[1] + '" aria-label="Vers ' + x[0] + ':' + x[1] + ' auf Deutsch anhören">▶</button><span class="ktn">' + esc(sname(x[0])) + ' ' + x[0] + ':' + x[1] + '</span> ' + esc(kDeText(x[0], x[1])) + '</p>';
       });
