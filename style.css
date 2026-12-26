@@ -1110,3 +1110,15 @@ html.dark .dpage.book .dhi .b { fill: #222; }
 .dpage.book .dhb.orn .dhi .b { fill: #f6efdc; }
 html.dark .dpage.book .dhb.orn { color: #111; }
 html.dark .dpage.book .dhb.orn .dhi { color: #111; }
+/* Ertugrul 26.12.: Surenkopf schlicht weiß mit schwarzem Rahmen, nur Kaaba/Moschee farbig, links der Name in Lateinschrift */
+.dpage.book .dhb.orn { background: #fff; border: 3px double #222; border-radius: .3em; color: #111; }
+.dpage.book .dhb.orn .dhr { background: none; border: 0; border-radius: 0; height: 70%; max-height: 2.6em; right: 2.5%; }
+.dpage.book .dh.h1 .dhb.orn .dhr { height: 86%; }
+.dpage.book .dhb.orn .dhi { width: 100%; height: 100%; }
+.dpage.book .dhb.orn .dhi .b { fill: #fff; }
+.dpage.book .dhb.orn .dhn { position: absolute; left: 3%; top: 50%; transform: translateY(-50%); font: 700 max(.62em, 10px)/1.15 var(--de); color: #222; white-space: nowrap; text-align: left; }
+.dpage.book .dh.h1 .dhb.orn .dhn { font-size: max(.5em, 9px); }
+html.dark .dpage.book .dhb.orn { background: #1a1a1a; border-color: #bbb; color: #eee; }
+html.dark .dpage.book .dhb.orn .dhn { color: #eee; }
+html.dark .dpage.book .dhb.orn .dhi { color: #eee; }
+html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }

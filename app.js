@@ -1329,7 +1329,7 @@
       ort = both ? 'Mekka oder Medina' : md ? 'Medina' : 'Mekka',
       pl = both ? 'مَكِّيَّةٌ اَوْ مَدَنِيَّةٌ' : md ? 'مَدَنِيَّةٌ' : 'مَكِّيَّةٌ';
     var ic = both ? KICON.mekka + KICON.medina : KICON[md ? 'medina' : 'mekka'];
-    return '<span class="dhb orn"><span class="dhc"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + ' ' + pl + '</span><span class="ar ar2">وَهِيَ ' + kAyahWords(KSURA[s][1]) + '</span></span>' +
+    return '<span class="dhb orn"><span class="dhn" dir="ltr">' + esc(sname(s)) + '</span><span class="dhc"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + ' ' + pl + '</span><span class="ar ar2">وَهِيَ ' + kAyahWords(KSURA[s][1]) + '</span></span>' +
       '<span class="dhr" title="' + esc(sname(s)) + ' · offenbart in ' + ort + '" aria-label="' + esc(sname(s)) + ', offenbart in ' + ort + '"><span class="dhi' + (both ? ' two' : '') + '">' + ic + '</span></span></span>';
   }
   function kDiyBook(p) {
@@ -1361,8 +1361,12 @@
     pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
     // Surenkopf: lange Zeilen (z. B. „مِائَتَانِ وَسَبْعٌ وَعِشْرُونَ اٰيَةً“) verkleinern, damit sie in die Kartusche passen
     [].forEach.call(pg.querySelectorAll('.dhb.orn'), function (b) {
-      var c = b.querySelector('.dhc'); if (!c) return; c.style.fontSize = '';
-      var room = b.clientWidth * 0.6, w = c.scrollWidth;
+      var c = b.querySelector('.dhc'), n = b.querySelector('.dhn'), r = b.querySelector('.dhr'); if (!c) return;
+      c.style.fontSize = ''; if (n) n.style.fontSize = '';
+      var bw = b.clientWidth;
+      if (n && n.scrollWidth > bw * 0.24) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * bw * 0.24 / n.scrollWidth).toFixed(1) + 'px';
+      var side = Math.max(n ? n.offsetWidth + bw * 0.03 : 0, r ? r.offsetWidth + bw * 0.025 : 0) + bw * 0.03;
+      var room = bw - 2 * side, w = c.scrollWidth;
       if (w > room) c.style.fontSize = (room / w).toFixed(3) + 'em';
     });
     kMarg(pg);
