@@ -1299,10 +1299,27 @@
     var rb = (window.DIYR && window.DIYR[K.set] && window.DIYR[K.set][k]) || [];
     return (kWordCache[k] = { w: out.map(function (w, i) { return rb.indexOf(i) >= 0 ? kRed(w) : kDeco(w); }), used: used });
   }
+  // Offenbarungsort je Sure (1 = Medina), nach quran.com / Tanzil
+  var KMDN = '011110011000100000000101000000001000000000000011100000101111111111000000000100000000000000000000011000000000010000';
+  var KICON = {
+    mekka: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.2 12 5l8.5 3.2v10.3L12 21.7l-8.5-3.2z"/><path d="M3.5 8.2 12 11.4l8.5-3.2M12 11.4v10.3"/><path d="M3.5 11 12 14.2l8.5-3.2" stroke-width="2.6"/><path d="M14.6 15.6v4.3l2.4-.9v-4.3z" class="f"/></svg>',
+    medina: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21.5h19"/><path d="M4.5 21.5v-6.5h11v6.5"/><path d="M5.6 15a4.4 4.4 0 0 1 8.8 0"/><path d="M10 10.6V8.8M10 8.8l-.6-.9h1.2z"/><path d="M8.6 21.5v-3a1.4 1.4 0 0 1 2.8 0v3"/><path d="M18.5 21.5V9.5M17.3 9.5h2.4M17.6 12.5h1.8M18.5 9.5V6.6M18.5 6.6 17.8 5.6h1.4zM18.5 5.6V3.8"/></svg>'
+  };
+  function kSuraBox(s) {
+    var md = KMDN.charAt(s - 1) === '1', ort = md ? 'Medina' : 'Mekka';
+    return '<span class="dhb"><span class="dhl" dir="ltr"><b>' + esc(sname(s)) + '</b><small>' + KSURA[s][1] + ' Verse</small></span>' +
+      '<span class="dhc"><span class="ar">سُورَةُ ' + (KNAME_AR[s] || '') + '</span><small>' + kArNum(KSURA[s][1]) + ' آيَة</small></span>' +
+      '<span class="dhr" dir="ltr" title="Offenbart in ' + ort + '"><span class="dhi">' + KICON[md ? 'medina' : 'mekka'] + '</span><small>' + ort + '</small></span></span>';
+  }
   function kDiyBook(p) {
-    var Ls = window.DIYL[K.set][p], h = '', used = {};
+    var Ls = window.DIYL[K.set][p], h = '', used = {}, nh = 0;
     Ls.forEach(function (l) {
-      if (l[0] === 'h') { h += '<div class="dh' + (l[2] === 1 ? ' h1' : '') + '"><button class="ksura" data-s="' + l[1] + '" aria-label="Sure ' + esc(sname(l[1])) + ' anhören"><span class="dhb"><span class="ar">سُورَةُ ' + (KNAME_AR[l[1]] || '') + '</span><small>' + kArNum(KSURA[l[1]][1]) + ' آيَة</small></span></button></div>'; return; }
+      if (l[0] === 'h') {
+        nh++;
+        // Fātiḥa und Baqara-Anfang wie im gedruckten Mushaf auf getrennten Seiten
+        if (p === 1 && nh === 2) h += '</div><div class="dsplit" aria-hidden="true"></div><div class="dtop"><span>اَلسُّورَةُ ' + kArNum(l[1]) + '</span><span>سُورَةُ ' + (KNAME_AR[l[1]] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(1) + '</span></div><div class="dfr">';
+        h += '<div class="dh' + (l[2] === 1 ? ' h1' : '') + '"><button class="ksura" data-s="' + l[1] + '" aria-label="Sure ' + esc(sname(l[1])) + ' anhören">' + kSuraBox(l[1]) + '</button></div>'; return;
+      }
       if (l[0] === 'b') { h += '<div class="db"><button class="kbas" data-s="' + l[1] + '" aria-label="Basmala anhören">' + KDBAS.split(' ').map(kDeco).join(' ') + '</button></div>'; return; }
       var parts = [];
       l[1].forEach(function (x) {
@@ -1537,11 +1554,12 @@
     A.forEach(function (x) { var j = kDeJuz(x[0], x[1]); if (js.indexOf(j) < 0) js.push(j); });
     kDeLoad(js, function () {
       if (K.page !== p || !document.getElementById('k-trl')) return;
-      var h = '<div class="ktrt"><h3 class="ktrh">Bedeutung auf Deutsch</h3><button class="kbtn" id="k-trall"><span class="play" aria-hidden="true">▶</span> Seite auf Deutsch anhören</button></div>';
+      var op = store('elifba-k-tropen') === '1';
+      var h = '<div class="ktrt"><button class="ktrtog" id="k-trtog" aria-expanded="' + op + '"><span class="ktrh">Bedeutung auf Deutsch</span><span class="ktrar" aria-hidden="true">▾</span></button><button class="kbtn" id="k-trall"><span class="play" aria-hidden="true">▶</span> Seite auf Deutsch anhören</button></div><div class="ktrb"' + (op ? '' : ' hidden') + '>';
       A.forEach(function (x) {
         h += '<p class="ktv" data-a="' + x[0] + ':' + x[1] + '" role="button"><button class="ktsay" data-a="' + x[0] + ':' + x[1] + '" aria-label="Vers ' + x[0] + ':' + x[1] + ' auf Deutsch anhören">▶</button><span class="ktn">' + esc(sname(x[0])) + ' ' + x[0] + ':' + x[1] + '</span> ' + esc(kDeText(x[0], x[1])) + '</p>';
       });
-      h += '<p class="ktrq">Übersetzung: Frank Bubenheim und Nadeem Elyas (King-Fahd-Komplex, Medina). Eine Übersetzung gibt die Bedeutung wieder, sie ersetzt den arabischen Wortlaut nicht.</p>';
+      h += '<p class="ktrq">Übersetzung: Frank Bubenheim und Nadeem Elyas (King-Fahd-Komplex, Medina). Eine Übersetzung gibt die Bedeutung wieder, sie ersetzt den arabischen Wortlaut nicht.</p></div>';
       box.innerHTML = h; kPaint();
     });
   }
@@ -1597,6 +1615,11 @@
   }
   // Seite 1 und 2 haben im Mushaf nur 8 Zeilen, mittig: leere Zeilen davor und danach
   function kPad(n, after) { var k = 15 - n; if (k <= 0) return ''; k = after ? k - (k >> 1) : k >> 1; return new Array(k + 1).join('<div class="ml"></div>'); }
+  function kNav(p, n) {
+    return '<div class="knav' + (n ? ' knav2' : '') + '"><button class="kpn" id="k-next' + n + '"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste Seite</button>' +
+      '<button class="kpos" id="k-pos' + n + '" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
+      '<button class="kpn" id="k-prev' + n + '"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>';
+  }
   function kRender(p, dir) {
     K.page = p; var set = K.set;
     var L = KDIY ? null : window.MUSHAF[set].pages[p];
@@ -1611,10 +1634,8 @@
       '<button class="kbtn kfont' + (KTR ? ' on' : '') + '" id="k-tr" aria-pressed="' + KTR + '">Deutsch</button>' +
       (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
       '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? (KBOOK && window.DIYL && window.DIYL[set] ? kDiyBook(p) : kDiyPage(p)) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
-      '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kLegend() + (KTR ? '<div class="ktr" id="k-trl" lang="de"></div>' : '') +
-      '<div class="knav"><button class="kpn" id="k-next"' + (p >= KLAST ? ' disabled' : '') + '>‹ Nächste</button>' +
-      '<button class="kpos" id="k-pos" aria-label="Seite wählen">' + p + ' <small>/ ' + KLAST + '</small></button>' +
-      '<button class="kpn" id="k-prev"' + (p <= 1 ? ' disabled' : '') + '>Vorherige ›</button></div>' +
+      '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kNav(p, '') + kLegend() + (KTR ? '<div class="ktr" id="k-trl" lang="de"></div>' : '') +
+      kNav(p, '2') +
       '<p class="hint kh">' + (KDIY ? 'Tipp auf die Versrosette, dann wird der Vers sofort vorgelesen. Tipp auf den Text, um ihn zu markieren. A+ vergrößert die Schrift.' : 'Tipp auf einen Vers, dann kannst du ihn anhören und markieren. Zum Umblättern nach rechts wischen.') + '</p>';
     app.innerHTML = h;
     app.querySelector('.mpage').className += KDIY ? ' dpage' + (KBOOK ? ' book' : '') + (p <= (KDIY ? 0 : 2) ? ' p12' : '') : ' mp' + p;
@@ -1760,14 +1781,16 @@
       if (t) { var k = t.dataset.a.split(':'); var same = K.sel && K.sel[0] === +k[0] && K.sel[1] === +k[1]; kSelect(+k[0], +k[1], false); if (same) kOne(+k[0], +k[1]); return; }
       var ks = ev.target.closest('.ktsay');
       if (ks) { kDeSay([ks.dataset.a], ks); return; }
+      var tg = ev.target.closest('#k-trtog');
+      if (tg) { var tb = app.querySelector('.ktrb'), o = tb.hidden; tb.hidden = !o; tg.setAttribute('aria-expanded', String(o)); store('elifba-k-tropen', o ? '1' : '0'); return; }
       if (ev.target.closest('#k-trall')) { kDeSay(kPageAyahs(K.page).map(function (x) { return x[0] + ':' + x[1]; }), document.getElementById('k-trall')); return; }
       var tv = ev.target.closest('.ktv');
       if (tv) { var kq = tv.dataset.a.split(':'); var same2 = K.sel && K.sel[0] === +kq[0] && K.sel[1] === +kq[1]; kSelect(+kq[0], +kq[1], false); if (same2) kOne(+kq[0], +kq[1]); var el2 = app.querySelector('.mpage .t[data-a="' + tv.dataset.a + '"]'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       var hs = ev.target.closest('.ksura'); if (hs) { var s = +hs.dataset.s; kStart(kItems([s, 1], s, KSURA[s][1], true), 'Ganze Sure ' + sname(s)); return; }
       var bs = ev.target.closest('.kbas'); if (bs) { K.sel = null; kStart([{ bas: true, s: +bs.dataset.s }], 'Basmala'); return; }
       var id = ev.target.closest('button, a') && ev.target.closest('button, a').id;
-      if (id === 'k-next') kGo(K.page + 1, 1);
-      else if (id === 'k-prev') kGo(K.page - 1, -1);
+      if (id === 'k-next' || id === 'k-next2') kGo(K.page + 1, 1);
+      else if (id === 'k-prev' || id === 'k-prev2') kGo(K.page - 1, -1);
       else if (id === 'k-col') { PREF.tj = !PREF.tj; store('elifba-tj', PREF.tj ? '1' : '0'); applyPrefs(); if (KDIY) { var y = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y); } else { var b = document.getElementById('k-col'); b.classList.toggle('on', PREF.tj); b.setAttribute('aria-pressed', String(PREF.tj)); } }
       else if (id === 'k-tr') { KTR = !KTR; store('elifba-ktr', KTR ? '1' : '0'); var y2 = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y2); }
       else if (id === 'k-book') { KBOOK = !KBOOK; store('elifba-kbook', KBOOK ? '1' : '0'); kRender(K.page, 0); }
@@ -1784,7 +1807,7 @@
         if (!su) return;
         kStart(kItems([su, 1], su, KSURA[su][1], true), 'Ganze Sure ' + sname(su));
       }
-      else if (id === 'k-pos') kPicker();
+      else if (id === 'k-pos' || id === 'k-pos2') kPicker();
       else if (id === 'k-range') kRange();
     };
   }

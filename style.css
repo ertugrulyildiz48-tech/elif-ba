@@ -1068,3 +1068,31 @@ body:has(.kplayer:not([hidden])) .kq { bottom: calc(108px + env(safe-area-inset-
 .klm-h { display: block; font-size: 16px; margin-bottom: 6px; }
 .klm .sh-note { margin: 8px 0 0; }
 .lfz i { color: inherit !important; filter: none !important; }
+
+/* Surenkopf: Name, Verszahl, Offenbarungsort mit Symbol (Kaaba = Mekka, Prophetenmoschee = Medina) */
+.dpage.book .dhb { direction: ltr; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .4em; padding: 0 .45em; }
+.dpage.book .dhc { direction: rtl; display: flex; flex-direction: column; align-items: center; gap: .1em; }
+.dpage.book .dh.h1 .dhc { flex-direction: row; gap: .6em; }
+.dpage.book .dhb .dhc small { font: .42em/1 KDiy, serif; color: #666; }
+.dpage.book .dhl, .dpage.book .dhr { font-family: var(--de); font-size: max(.3em, 10px); line-height: 1.15; color: #333; min-width: 0; }
+.dpage.book .dhl { justify-self: start; text-align: left; }
+.dpage.book .dhl b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dpage.book .dhl small, .dpage.book .dhr small { display: block; font-size: 1em; color: #666; font-family: var(--de); }
+.dpage.book .dhr { justify-self: end; display: flex; flex-direction: column; align-items: center; gap: .1em; }
+.dpage.book .dhi { display: block; width: max(1.15em, 22px); height: max(1.15em, 22px); font-size: 1em; }
+.dpage.book .dhr .dhi { width: 2.6em; height: 2.6em; }
+.dpage.book .dh.h1 .dhr { flex-direction: row; gap: .35em; }
+.dpage.book .dh.h1 .dhr .dhi { width: 1.9em; height: 1.9em; }
+.dpage.book .dh.h1 .dhl small { display: none; }
+.dpage.book .dhi svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dpage.book .dhi svg .f { fill: currentColor; stroke: none; }
+html.dark .dpage.book .dhl, html.dark .dpage.book .dhr { color: #ddd; }
+html.dark .dpage.book .dhl small, html.dark .dpage.book .dhr small, html.dark .dpage.book .dhc small { color: #aaa; }
+.dpage.book .dsplit { height: 1.6em; }
+.knav { margin-top: 14px; }
+.knav2 { margin-top: 22px; }
+.ktrtog { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.ktrtog .ktrh { margin: 0; }
+.ktrar { font-size: 22px; line-height: 1; transition: transform .2s; margin-left: auto; }
+.ktrtog[aria-expanded="true"] .ktrar { transform: rotate(180deg); }
+.ktrb[hidden] { display: none; }
