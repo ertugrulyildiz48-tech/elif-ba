@@ -1,0 +1,4 @@
+Arabische Erklaerungen der Tajwid-Regeln im Wort-Fenster (Reiter Rezitieren).
+Texte stehen in rezitieren/hifz.js (RAR), je Regel eine mp3: m0-m7 = Medina-Farben, h1-h13 = Heft-Regeln.
+Stimme: Piper ar_JO-kareem-medium, length_scale 1.12, Pause 0,55 s nach jedem Satz, loudnorm -18, 24 kHz 48 kbit/s.
+Bau-Skripte: /mnt/project-files/elif-ba-app-neu/rezitieren/ar-bau/ (texts.json, gen.py). Text geaendert = Aufnahme neu erzeugen.

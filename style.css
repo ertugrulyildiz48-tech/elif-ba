@@ -1125,3 +1125,7 @@ html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
 /* Pausezeichen (ۚ ۖ ۗ …) als eigenes Element über dem Wortende: ragt nicht mehr in Tanwīn/Haraka */
 .dpage .wq { display: inline-block; width: .3em; position: relative; top: .02em; font-size: .85em; line-height: 0; white-space: nowrap; pointer-events: none; text-align: center; }
 .hz-w .t.hw-hid .wq { visibility: hidden; }
+/* Arabische Erklärung im Wort-Fenster (Rezitieren) */
+.hz-leg .hz-arx { font-family: KDiy, "Amiri", serif; direction: rtl; text-align: right; font-size: 21px; line-height: 1.9; color: var(--ink); margin: 8px 0 6px; }
+.hz-btn.hz-arb { min-height: 44px; font-size: 15px; padding: 0 16px; margin-top: 2px; }
+.hz-btn.hz-arb.on { background: var(--ink); color: var(--bg); }

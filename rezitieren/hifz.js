@@ -87,9 +87,27 @@ window.HIFZ = function (A) {
     while ((m = re.exec(html))) { if (m[1] !== 'r') continue; var k = A.KDRULE[+m[2]]; if (k && o.indexOf(k) < 0) o.push(k); }
     return o;
   }
-  function ruleLi(r) {
-    if (/^m\d$/.test(r)) { var x = MED[+r.slice(1)]; return '<li><i style="background:' + x.c + '"></i><div><b>' + esc(x.t) + '</b><small class="hz-lt">' + esc(x.s) + '</small><p>' + esc(x.d) + '</p></div></li>'; }
-    return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p></div></li>';
+  /* Arabische Erklärung je Regel, nur im Wort-Fenster. Aufnahme rezitieren/ar/<datei>.mp3 liest GENAU diesen Text vor
+     (Piper ar_JO-kareem, Bau: rezitieren/ar/LIESMICH.txt). Text geändert = neu aufnehmen. */
+  var RAR = {"m0": ["m0", "الْمَدُّ اللَّازِمْ. يَأْتِي بَعْدَ حَرْفِ الْمَدِّ سُكُونٌ أَصْلِيٌّ أَوْ شَدَّةْ، فَيُمَدُّ سِتَّ حَرَكَاتْ."], "m1": ["m1", "الْمَدُّ الْمُتَّصِلُ وَالْمَدُّ الْمُنْفَصِلْ. يَأْتِي بَعْدَ حَرْفِ الْمَدِّ هَمْزَةْ، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "m2": ["m2", "الْمَدُّ الْعَارِضُ لِلسُّكُونِ وَمَدُّ اللِّينْ. إِذَا وَقَفْتَ عَلَى الْكَلِمَةْ، يُمَدُّ حَرَكَتَيْنِ أَوْ أَرْبَعًا أَوْ سِتًّا."], "m3": ["m3", "مَدٌّ طَبِيعِيٌّ يُكْتَبُ بِعَلَامَةٍ صَغِيرَةْ، كَالْأَلِفِ الصَّغِيرَةِ وَمَدِّ الصِّلَةْ، فَيُمَدُّ حَرَكَتَيْنْ."], "m4": ["m4", "الْغُنَّةْ. صَوْتٌ يَخْرُجُ مِنَ الْأَنْفِ مِقْدَارَ حَرَكَتَيْنْ، فِي الْإِخْفَاءِ وَالْإِدْغَامِ بِغُنَّةٍ وَالْإِقْلَابْ، وَفِي النُّونِ وَالْمِيمِ الْمُشَدَّدَتَيْنْ."], "m5": ["m5", "التَّفْخِيمْ. تُنْطَقُ حُرُوفُ الِاسْتِعْلَاءِ مُفَخَّمَةً، يَمْتَلِئُ بِهَا الْفَمْ، وَكَذَلِكَ الرَّاءُ الْمُفَخَّمَةْ."], "m6": ["m6", "الْقَلْقَلَةْ. إِذَا سَكَنَ حَرْفٌ مِنْ حُرُوفِ الْقَلْقَلَةْ، نُطِقَ بِنَبْرَةٍ خَفِيفَةْ."], "m7": ["m7", "حُرُوفٌ لَا تُنْطَقْ. تُكْتَبُ وَلَا تُقْرَأْ، مِثْلُ هَمْزَةِ الْوَصْلِ فِي وَسَطِ الْكَلَامْ، وَاللَّامِ الشَّمْسِيَّةْ، وَالْحَرْفِ الْمُدْغَمِ إِدْغَامًا كَامِلًا."], "M.T.": ["h1", "الْمَدُّ الطَّبِيعِيُّ. أَلِفٌ بَعْدَ فَتْحَةْ، أَوْ وَاوٌ بَعْدَ ضَمَّةْ، أَوْ يَاءٌ بَعْدَ كَسْرَةْ، فَيُمَدُّ حَرَكَتَيْنْ."], "M.Mut.": ["h2", "الْمَدُّ الْوَاجِبُ الْمُتَّصِلْ. حَرْفُ الْمَدِّ وَالْهَمْزَةُ فِي كَلِمَةٍ وَاحِدَةْ، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "M.Mun.": ["h3", "الْمَدُّ الْجَائِزُ الْمُنْفَصِلْ. حَرْفُ الْمَدِّ فِي آخِرِ الْكَلِمَةْ، وَالْهَمْزَةُ فِي أَوَّلِ الْكَلِمَةِ الَّتِي بَعْدَهَا، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "M.Lazım": ["h4", "الْمَدُّ اللَّازِمْ. بَعْدَ حَرْفِ الْمَدِّ سُكُونٌ أَصْلِيٌّ أَوْ شَدَّةْ، فَيُمَدُّ سِتَّ حَرَكَاتْ."], "İ.M.Günne": ["h5", "الْإِدْغَامُ بِغُنَّةْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ الْيَاءِ أَوِ النُّونِ أَوِ الْمِيمِ أَوِ الْوَاوْ، تُدْغَمُ مَعَ غُنَّةْ."], "İ.B.Günne": ["h6", "الْإِدْغَامُ بِلَا غُنَّةْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ اللَّامِ أَوِ الرَّاءْ، تُدْغَمُ إِدْغَامًا كَامِلًا بِلَا غُنَّةْ."], "İklab": ["h7", "الْإِقْلَابْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ الْبَاءْ، تُقْلَبُ مِيمًا مَعَ غُنَّةْ."], "İhfa": ["h8", "الْإِخْفَاءْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ حُرُوفِ الْإِخْفَاءْ، تُخْفَى مَعَ غُنَّةْ."], "Dudak İ.": ["h9", "الْإِخْفَاءُ الشَّفَوِيُّ. الْمِيمُ السَّاكِنَةُ قَبْلَ الْبَاءْ، تُخْفَى مَعَ غُنَّةْ."], "İ.Misl.": ["h10", "إِدْغَامُ الْمِثْلَيْنْ. الْمِيمُ السَّاكِنَةُ قَبْلَ الْمِيمْ، تُدْغَمُ فِيهَا مَعَ غُنَّةْ."], "İ.Mütec.": ["h11", "إِدْغَامُ الْمُتَجَانِسَيْنْ. حَرْفَانِ مِنْ مَخْرَجٍ وَاحِدْ، مِثْلُ التَّاءِ وَالطَّاءْ، فَيُدْغَمُ الْأَوَّلُ فِي الثَّانِي."], "İ.Mütek.": ["h12", "إِدْغَامُ الْمُتَقَارِبَيْنْ. حَرْفَانِ مَخْرَجُهُمَا قَرِيبْ، مِثْلُ اللَّامِ وَالرَّاءْ، أَوِ الْقَافِ وَالْكَافْ، فَيُدْغَمُ الْأَوَّلُ فِي الثَّانِي."], "Kalkale": ["h13", "الْقَلْقَلَةْ. إِذَا سَكَنَ حَرْفٌ مِنْ حُرُوفِ الْقَلْقَلَةْ، نُطِقَ بِنَبْرَةٍ خَفِيفَةْ."]};
+  var arA = null, arB = null;
+  function arStop() { if (arA) { arA.pause(); arA.onended = arA.onerror = null; } if (arB) arB.classList.remove('on'); arB = null; }
+  function arPlay(r, b) {
+    var x = RAR[r]; if (!x) return;
+    if (arB === b) { arStop(); return; }
+    arStop(); A.stopOthers(); stopPlay(true);
+    arA = arA || new Audio(); arA.src = 'rezitieren/ar/' + x[0] + '.mp3?v=a1'; arB = b; b.classList.add('on');
+    arA.onended = arStop; arA.onerror = function () { arStop(); toast('Die arabische Erklärung konnte nicht geladen werden.'); };
+    var pr = arA.play(); if (pr && pr.catch) pr.catch(function () {});
+  }
+  function ruleAr(r) {
+    var x = RAR[r]; if (!x) return '';
+    return '<p class="hz-arx" dir="rtl" lang="ar">' + esc(x[1]) + '</p><button class="hz-btn ghost hz-arb" data-act="ar-say" data-r="' + esc(r) + '">' + ic('spk') + ' Arabisch anhören</button>';
+  }
+  function ruleLi(r, ar) {
+    var xa = ar ? ruleAr(r) : '';
+    if (/^m\d$/.test(r)) { var x = MED[+r.slice(1)]; return '<li><i style="background:' + x.c + '"></i><div><b>' + esc(x.t) + '</b><small class="hz-lt">' + esc(x.s) + '</small><p>' + esc(x.d) + '</p>' + xa + '</div></li>'; }
+    return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p>' + xa + '</div></li>';
   }
 
   /* ---------- Daten ---------- */
@@ -193,7 +211,7 @@ window.HIFZ = function (A) {
     v.addEventListener('click', function (ev) { if (ev.target === v || ev.target.closest('.hz-sh-x')) closeSheet(); });
     return v;
   }
-  function closeSheet() { var o = document.querySelector('.hz-sheet'); if (o) o.remove(); }
+  function closeSheet() { var o = document.querySelector('.hz-sheet'); if (o) o.remove(); arStop(); }
   function toast(t, ms) {
     var o = document.querySelector('.hz-toast'); if (o) o.remove();
     var n = document.createElement('div'); n.className = 'hz-toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.appendChild(n);
@@ -318,7 +336,7 @@ window.HIFZ = function (A) {
   }
   function playRange(from, to, opt) {
     opt = opt || {};
-    A.stopOthers(); stopPlay(true); stopRec(true);
+    A.stopOthers(); arStop(); stopPlay(true); stopRec(true);
     var s = +from.split(':')[0];
     needW(s, function (ok) {
       if (!ok) { toast('Die Aufnahme konnte nicht geladen werden. Bitte Internetverbindung prüfen.'); return; }
@@ -724,7 +742,7 @@ window.HIFZ = function (A) {
         '<button class="hz-btn ghost wide" data-act="vdet" data-a="' + k + '">' + ic('book') + ' Versdetails öffnen</button>' +
         '<div class="hz-de-box" id="hz-wde"></div>' +
         '<button class="hz-card" data-act="single" data-a="' + k + '"><span class="hz-card-ic">' + ic('mic') + '</span><span><b>Im Einzelversmodus rezitieren</b><small>' + esc(ref(k)) + '</small></span>' + ic('chev') + '</button>' +
-        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Wort</b><ul class="hz-leg sm">' + rules.map(ruleLi).join('') + '</ul>' : ''), 'pop');
+        (rules.length ? '<b class="hz-sub">Tajwīd in diesem Wort</b><ul class="hz-leg sm">' + rules.map(function (r) { return ruleLi(r, 1); }).join('') + '</ul>' : ''), 'pop');
       needW(s, function (okw) { var b = v.querySelector('#hz-wp'); var vv = okw && window.HW[s].v[k.split(':')[1]]; if (b && !(vv && vv[2][d])) { b.disabled = true; b.title = 'Kein genau passender Ausschnitt'; } });
       var q = k.split(':');
       A.kDeLoad([A.kDeJuz(+q[0], +q[1])], function () { var e = v.querySelector('#hz-wde'); if (e) e.innerHTML = '<small>Bedeutung des Verses</small><p>' + esc(A.kDeText(+q[0], +q[1])) + '</p>'; });
@@ -850,7 +868,9 @@ window.HIFZ = function (A) {
   /* ---------- Klicks ---------- */
   function act(b) {
     var a = b.dataset.act, k = b.dataset.a;
-    if (a === 'w-play') playWord(k, +b.dataset.w);
+    if (a !== 'ar-say') arStop();
+    if (a === 'ar-say') arPlay(b.dataset.r, b);
+    else if (a === 'w-play') playWord(k, +b.dataset.w);
     else if (a === 'listen1') { closeSheet(); playRange(k, k, { reps: 1, label: 'Vers' }); }
     else if (a === 'from') { closeSheet(); playRange(k, rangeEnd(k)); }
     else if (a === 'vdet') verseDetails(k);
