@@ -1356,6 +1356,35 @@
     return sj + '<div class="dtop"><span>اَلسُّورَةُ ' + kArNum(s0) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span></div><div class="dfr">' + h + '</div>';
   }
   // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
+  /* Mit zwei Fingern zoomen (Koran- und Rezitieren-Reiter): Vorschau per transform, beim Loslassen neu setzen */
+  function kPinch(done, noStore) {
+    var d0 = 0, z0 = 1, z = 1, pg = null, mx = 0, my = 0;
+    function dist(t) { var a = t[0], b = t[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1; }
+    app.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 2 || !e.target.closest('.mwrap')) return;
+      pg = app.querySelector('.mwrap .mpage'); if (!pg) return;
+      d0 = dist(e.touches); z0 = z = KZOOM;
+      mx = (e.touches[0].clientX + e.touches[1].clientX) / 2; my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var r = pg.getBoundingClientRect(); pg.style.transformOrigin = (mx - r.left) + 'px ' + (my - r.top) + 'px';
+    }, { passive: true });
+    app.addEventListener('touchmove', function (e) {
+      if (!d0 || e.touches.length !== 2) return;
+      e.preventDefault();
+      z = Math.max(1, Math.min(3, z0 * dist(e.touches) / d0));
+      pg.style.transform = 'scale(' + (z / z0).toFixed(3) + ')';
+    }, { passive: false });
+    function end(e) {
+      if (!d0 || (e.touches && e.touches.length >= 2)) return;
+      d0 = 0; if (pg) { pg.style.transform = ''; pg.style.transformOrigin = ''; }
+      z = Math.round(z * 20) / 20; if (Math.abs(z - z0) < 0.04) return;
+      var wrap = app.querySelector('.mwrap'), ratio = z / z0, y = window.scrollY, top = wrap ? wrap.getBoundingClientRect().top + y : 0;
+      KZOOM = z; if (!noStore) store('elifba-kzoom', String(KZOOM)); kFitD();
+      window.scrollTo(0, Math.max(0, top + (y + my - top) * ratio - my));
+      if (wrap && KZOOM > 1) wrap.scrollLeft = wrap.scrollLeft * ratio;
+      if (done) done(KZOOM);
+    }
+    app.addEventListener('touchend', end, { passive: true }); app.addEventListener('touchcancel', end, { passive: true });
+  }
   function kFitD() {
     var pg = app.querySelector('.dpage'); if (!pg) return;
     pg.classList.add('nomd'); kFitD2(pg); pg.classList.remove('nomd');
@@ -1662,7 +1691,7 @@
       '<button class="kbtn kfont" id="k-font" aria-label="Schrift wechseln">' + (KDIY ? 'Schrift: Diyanet' : 'Schrift: Medina') + '</button>' +
       (KDIY ? '<button class="kbtn kfont' + (KBOOK ? ' on' : '') + '" id="k-book" aria-pressed="' + KBOOK + '">Wie im Buch</button>' : '') +
       '<button class="kbtn kfont' + (KTR ? ' on' : '') + '" id="k-tr" aria-pressed="' + KTR + '">Deutsch</button>' +
-      (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 2.5 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
+      (KDIY ? '<span class="kzoom"><button class="kbtn kz" id="k-zm" aria-label="Schrift kleiner"' + (KZOOM <= 1 ? ' disabled' : '') + '>A−</button><button class="kbtn kz" id="k-zp" aria-label="Schrift größer"' + (KZOOM >= 3 ? ' disabled' : '') + '>A+</button></span>' : '') + '</div>' +
       '<div class="mwrap"><div class="mpage' + (dir ? ' turn' + (dir > 0 ? 'n' : 'p') : '') + '" dir="rtl" lang="ar">' + (KDIY ? (KBOOK && window.DIYL && window.DIYL[set] ? kDiyBook(p) : kDiyPage(p)) : kPad(L.length, 0) + L.map(function (l) { return kLine(l, p); }).join('') + kPad(L.length, 1)) +
       '<div class="mno' + (p % 2 ? ' odd' : ' even') + '">' + arnum(p) + '</div></div></div>' + kNav(p, '') + kLegend() + (KTR ? '<div class="ktr" id="k-trl" lang="de"></div>' : '') +
       kNav(p, '2') +
@@ -1825,8 +1854,8 @@
       else if (id === 'k-tr') { KTR = !KTR; store('elifba-ktr', KTR ? '1' : '0'); var y2 = window.scrollY; kRender(K.page, 0); window.scrollTo(0, y2); }
       else if (id === 'k-book') { KBOOK = !KBOOK; store('elifba-kbook', KBOOK ? '1' : '0'); kRender(K.page, 0); }
       else if (id === 'k-zm' || id === 'k-zp') {
-        KZOOM = Math.max(1, Math.min(2.5, Math.round((KZOOM + (id === 'k-zp' ? 0.25 : -0.25)) * 100) / 100)); store('elifba-kzoom', String(KZOOM));
-        kFitD(); var zm = document.getElementById('k-zm'), zp = document.getElementById('k-zp'); zm.disabled = KZOOM <= 1; zp.disabled = KZOOM >= 2.5;
+        KZOOM = Math.max(1, Math.min(3, Math.round((KZOOM + (id === 'k-zp' ? 0.25 : -0.25)) * 100) / 100)); store('elifba-kzoom', String(KZOOM));
+        kFitD(); var zm = document.getElementById('k-zm'), zp = document.getElementById('k-zp'); zm.disabled = KZOOM <= 1; zp.disabled = KZOOM >= 3;
         var w = app.querySelector('.mwrap'); if (w) w.scrollLeft = w.scrollWidth;
       }
       else if (id === 'k-font') { var kv = K.sel || KSTART[K.page - 1]; KDIY = !KDIY; store('elifba-kfont', KDIY ? 'd' : 'm'); kMode(); var pp = kPageOf(kv[0], kv[1]) || 1; K.page = 0; K.max = KMAX; kShow(pp, 0); }
@@ -2048,7 +2077,7 @@
   var L = id === '' || id === undefined ? null : D.lessons.filter(function (x) { return String(x.id) === String(id); })[0];
   // alte Koran-Links ohne „koran/“ (z. B. …/elif-ba/#p1) auf die Koran-Seite umleiten
   if (view !== 'koran' && view !== 'hifz' && /^#(p\d+|s\d+|a\d+:\d+)$/.test(location.hash)) { location.replace('koran/' + location.hash); return; }
-  if (view === 'koran') { topBar('koran'); koranPage(); kQuick(); }
+  if (view === 'koran') { topBar('koran'); koranPage(); kQuick(); kPinch(function () { var zm = document.getElementById('k-zm'), zp = document.getElementById('k-zp'); if (zm) zm.disabled = KZOOM <= 1; if (zp) zp.disabled = KZOOM >= 3; }); }
   else if (view === 'dua' && window.DUAS) {
     // Bittgebete (dua/dua.js, Ḥiṣn al-Muslim): Diyanet-Schrift über kWords mit eigenem Satz 'h'
     topBar('dua');
@@ -2072,7 +2101,7 @@
       kSetOf: kSetOf, kLoadD: kLoadD, kWords: kWords, kDiyBook: kDiyBook, kFitD: kFitD, kPageOf: kPageOf, kStartList: kStartList, kJuz: kJuz,
       kDeLoad: kDeLoad, kDeText: kDeText, kDeJuz: kDeJuz, kDeSay: kDeSay,
       juzRange: function (j) { var a = KSTART[KJUZ[j - 1] - 1], b = KJUZ[j] <= KLAST ? KSTART[KJUZ[j] - 1] : [115, 1], s = b[0], n = b[1] - 1; if (n < 1) { s--; n = KSURA[s][1]; } return [a[0] + ':' + a[1], s + ':' + n]; },
-      zoom: function (v) { if (v !== undefined) KZOOM = v; return KZOOM; },
+      zoom: function (v) { if (v !== undefined) KZOOM = v; return KZOOM; }, pinch: kPinch,
       stopOthers: function () { audio.pause(); TTS.stop(); } });
   }
   else if (view === 'gebet' && window.GEBET) {

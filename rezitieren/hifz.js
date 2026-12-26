@@ -943,6 +943,8 @@ window.HIFZ = function (A) {
     }, { passive: true });
   })();
   window.addEventListener('resize', function () { if (P.view === 'mushaf' && H.page) A.kFitD(); });
+  // Mit zwei Fingern zoomen: neue Größe merken (wie Schriftgröße am Zahnrad)
+  if (A.pinch) A.pinch(function (z) { if (P.view !== 'mushaf') return; P.size = z; sset('size', z); }, true);
   window.addEventListener('hashchange', function () { var m = /^#p(\d+)$/.exec(location.hash); if (m && +m[1] !== H.page) go(+m[1]); });
 
   /* ---------- Start ---------- */
