@@ -1286,14 +1286,13 @@
       for (var q = 0; q < txt.length; q++) C.push({ c: txt[q], r: r, m: 0 });
       if (r) used[r] = 1;
     });
-    // Medd-Strich: Maddah-Zeichen weg, stattdessen roter Strich über dem Medd-Buchstaben (wie in der PDF)
+    // Medd: das Maddah-Zeichen bleibt, wo der Font es setzt (genau über dem gedehnten Buchstaben wie in der PDF),
+    // und ist im Font koran/shm3.ttf rot (COLR); der gedehnte Buchstabe bekommt die Farbe seiner Medd-Regel
     for (var i = 0; i < C.length; i++) {
       if (C[i].c !== '\u0653') continue;
-      C[i].skip = 1;
       var b = i; while (b > 0 && !kIsBase(C[b].c)) b--;
       var n = i + 1; while (n < C.length && C[n].c !== ' ' && !kIsBase(C[n].c)) n++;
       var t = (n < C.length && C[n].c !== ' ' && 'اويى'.indexOf(C[n].c) >= 0) ? n : b;
-      C[t].m = 1;
       // Der gedehnte Buchstabe trägt immer die Farbe seiner Medd-Regel (Ertugrul 27.12.)
       if (!(C[t].r >= 1 && C[t].r <= 4)) {
         var e = t + 1; while (e < C.length && C[e].c !== ' ' && !kIsBase(C[e].c)) e++;
@@ -1525,7 +1524,7 @@
     if (!kdLoading[set]) {
       kdLoading[set] = [];
       var sc = document.createElement('script'); sc.src = 'koran/e' + set + '.js?v=e4';
-      var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) document.fonts.load('30px KDiy', 'بسم').then(go, go); else go(); };
+      var done = function (ok) { var l = kdLoading[set]; kdLoading[set] = null; var go = function () { l.forEach(function (f) { f(ok); }); }; if (ok && document.fonts && document.fonts.load) Promise.all([document.fonts.load('30px KDiy', 'بسم'), document.fonts.load('30px KDiyQ', 'آ')]).then(go, go); else go(); };
       // danach die Medina-Tajwīd-Daten (koran/t*.js) für denselben Juz
       sc.onload = function () { var t = document.createElement('script'); t.src = 'koran/t' + set + '.js?v=t1'; t.onload = t.onerror = function () { done(true); }; document.head.appendChild(t); };
       sc.onerror = function () { done(false); };
