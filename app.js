@@ -1294,6 +1294,17 @@
       var n = i + 1; while (n < C.length && C[n].c !== ' ' && !kIsBase(C[n].c)) n++;
       var t = (n < C.length && C[n].c !== ' ' && 'اويى'.indexOf(C[n].c) >= 0) ? n : b;
       C[t].m = 1;
+      // Der gedehnte Buchstabe trägt immer die Farbe seiner Medd-Regel (Ertugrul 27.12.)
+      if (!(C[t].r >= 1 && C[t].r <= 4)) {
+        var e = t + 1; while (e < C.length && C[e].c !== ' ' && !kIsBase(C[e].c)) e++;
+        var nx = e; while (nx < C.length && C[nx].c !== ' ' && !kIsBase(C[nx].c)) nx++;
+        var rr;
+        if (nx >= C.length || C[nx].c === ' ') rr = 3; // Wortende, Hamza im nächsten Wort: Medd-i munfasıl
+        else if ('ءئؤأإ'.indexOf(C[nx].c) >= 0) rr = 2; // Hamza im selben Wort: Medd-i muttasıl
+        else { var f = nx + 1, mk = ''; while (f < C.length && C[f].c !== ' ' && !kIsBase(C[f].c)) mk += C[f++].c; rr = /[\u0651\u0652\u06E1]/.test(mk) ? 4 : 2; }
+        for (var z = t; z < e; z++) if (!C[z].skip) C[z].r = rr;
+        used[rr] = 1;
+      }
     }
     kMedMark(C, /^\d+$/.test(String(K.set)) && window.DIYT ? window.DIYT[k] : null);
     var out = [''], cur = null, buf = '';
