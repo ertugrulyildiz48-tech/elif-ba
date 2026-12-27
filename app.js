@@ -1373,32 +1373,48 @@
     return sj + '<div class="dtop"><span>اَلسُّورَةُ ' + kArNum(s0) + '</span><span>سُورَةُ ' + (KNAME_AR[s0] || '') + '</span><span>اَلْجُزْءُ ' + kArNum(kJuz(p)) + '</span></div><div class="dfr">' + h + '</div>';
   }
   // Buch-Ansicht: Schrift so groß, dass die längste Zeile genau passt; Lupe vergrößert darüber hinaus
-  /* Mit zwei Fingern zoomen (Koran- und Rezitieren-Reiter): Vorschau per transform, beim Loslassen neu setzen */
+  /* Mit zwei Fingern zoomen (Koran- und Rezitieren-Reiter): während der Geste nur transform (flüssig, per requestAnimationFrame),
+     der Punkt zwischen den Fingern bleibt unter den Fingern; beim Loslassen einmal neu setzen und genau dorthin scrollen */
   function kPinch(done, noStore) {
-    var d0 = 0, z0 = 1, z = 1, pg = null, mx = 0, my = 0;
-    function dist(t) { var a = t[0], b = t[1]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1; }
-    app.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 2 || !e.target.closest('.mwrap')) return;
-      pg = app.querySelector('.mwrap .mpage'); if (!pg) return;
-      d0 = dist(e.touches); z0 = z = KZOOM;
-      mx = (e.touches[0].clientX + e.touches[1].clientX) / 2; my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      var r = pg.getBoundingClientRect(); pg.style.transformOrigin = (mx - r.left) + 'px ' + (my - r.top) + 'px';
-    }, { passive: true });
+    var on = false, d0 = 0, z0 = 1, z = 1, pg = null, wrap = null, r0 = null, fx = 0, fy = 0, sx = 0, sy = 0, cx = 0, cy = 0, raf = 0;
+    function mid(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]; }
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+    function start(e) {
+      if (e.touches.length !== 2) return;
+      wrap = e.target.closest && e.target.closest('.mwrap'); if (!wrap) return;
+      pg = wrap.querySelector('.mpage'); if (!pg) return;
+      on = true; d0 = dist(e.touches); z0 = z = KZOOM;
+      var m = mid(e.touches); sx = cx = m[0]; sy = cy = m[1];
+      r0 = pg.getBoundingClientRect();
+      fx = (sx - r0.left) / r0.width; fy = (sy - r0.top) / r0.height;
+      pg.style.transformOrigin = (sx - r0.left) + 'px ' + (sy - r0.top) + 'px';
+      pg.style.willChange = 'transform';
+      if (e.cancelable) e.preventDefault();
+    }
+    function paint() {
+      raf = 0; if (!on) return;
+      pg.style.transform = 'translate(' + (cx - sx).toFixed(1) + 'px,' + (cy - sy).toFixed(1) + 'px) scale(' + (z / z0).toFixed(4) + ')';
+    }
+    app.addEventListener('touchstart', start, { passive: false });
     app.addEventListener('touchmove', function (e) {
-      if (!d0 || e.touches.length !== 2) return;
-      e.preventDefault();
+      if (!on) { if (e.touches.length === 2) start(e); return; }
+      if (e.touches.length !== 2) return;
+      if (e.cancelable) e.preventDefault();
       z = Math.max(1, Math.min(3, z0 * dist(e.touches) / d0));
-      pg.style.transform = 'scale(' + (z / z0).toFixed(3) + ')';
+      var m = mid(e.touches); cx = m[0]; cy = m[1];
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: false });
     function end(e) {
-      if (!d0 || (e.touches && e.touches.length >= 2)) return;
-      d0 = 0; if (pg) { pg.style.transform = ''; pg.style.transformOrigin = ''; }
-      z = Math.round(z * 20) / 20; if (Math.abs(z - z0) < 0.04) return;
-      var wrap = app.querySelector('.mwrap'), ratio = z / z0, y = window.scrollY, top = wrap ? wrap.getBoundingClientRect().top + y : 0;
-      KZOOM = z; if (!noStore) store('elifba-kzoom', String(KZOOM)); kFitD();
-      window.scrollTo(0, Math.max(0, top + (y + my - top) * ratio - my));
-      if (wrap && KZOOM > 1) wrap.scrollLeft = wrap.scrollLeft * ratio;
-      if (done) done(KZOOM);
+      if (!on || (e.touches && e.touches.length >= 2)) return;
+      on = false; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      z = Math.round(z * 20) / 20; if (Math.abs(z - z0) < 0.04) z = z0;
+      pg.style.transform = ''; pg.style.transformOrigin = ''; pg.style.willChange = '';
+      if (z !== z0) { KZOOM = z; if (!noStore) store('elifba-kzoom', String(KZOOM)); kFitD(); }
+      // gleicher Textpunkt wieder unter die Finger
+      var np = wrap.querySelector('.mpage') || pg, r1 = np.getBoundingClientRect();
+      if (KZOOM > 1) wrap.scrollLeft += r1.left + fx * r1.width - cx;
+      window.scrollBy(0, r1.top + fy * r1.height - cy);
+      if (z !== z0 && done) done(KZOOM);
     }
     app.addEventListener('touchend', end, { passive: true }); app.addEventListener('touchcancel', end, { passive: true });
   }
@@ -1451,9 +1467,9 @@
     pg.style.fontSize = '20px'; pg.classList.add('meas');
     var mx = 0; [].forEach.call(pg.querySelectorAll('.dl'), function (l) { mx = Math.max(mx, l.scrollWidth); });
     pg.classList.remove('meas');
-    var pad = 0.08 * 20 * 2 + 2.1 * 20, fs = Math.min(40, 20 * (avail - 24) / (mx + pad)) * KZOOM;
+    var pad = 0.08 * 20 * 2 + 2.1 * 20, fs = Math.min(40, 20 * (Math.min(avail, 640) - 24) / (mx + pad)) * KZOOM;
     pg.style.fontSize = fs.toFixed(2) + 'px';
-    pg.style.width = KZOOM > 1 ? Math.round(avail * KZOOM) + 'px' : '';
+    pg.style.width = KZOOM > 1 ? Math.round(Math.min(avail, 640) * KZOOM) + 'px' : ''; pg.style.maxWidth = KZOOM > 1 ? 'none' : '';
     wrap.classList.toggle('zoomed', KZOOM > 1);
     // Rahmen und Abstände: nachmessen und verkleinern, bis keine Zeile übersteht
     kFitOvf(pg);

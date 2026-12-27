@@ -1129,3 +1129,5 @@ html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
 .hz-leg .hz-arx { font-family: KDiy, "Amiri", serif; direction: rtl; text-align: right; font-size: 21px; line-height: 1.9; color: var(--ink); margin: 8px 0 6px; }
 .hz-btn.hz-arb { min-height: 44px; font-size: 15px; padding: 0 16px; margin-top: 2px; }
 .hz-btn.hz-arb.on { background: var(--ink); color: var(--bg); }
+/* Zwei-Finger-Zoom: Browser-Zoom über dem Mushaf aus, damit nur unser flüssiger Zoom greift */
+.mwrap { touch-action: pan-x pan-y; }
