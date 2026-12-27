@@ -1139,3 +1139,15 @@ html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
 .hz-wbig.quran { font-family: KDiyQ, KDiy, "Amiri Quran", serif; } /* Wort-Fenster: rotes Maddah wie im Mushaf */
 .hz-dex { margin: .3em 0 .5em; color: var(--ink); }
 .hz-arbs { margin-top: .2em; }
+/* Rezitieren: Fehler-Verlauf und eigene Aufnahmen */
+.hz-w .t.hw-old { box-shadow: 0 0 0 .07em #e59a9a; background: #fff5f5; border-radius: .3em; }
+html.dark .hz-w .t.hw-old { box-shadow: 0 0 0 .07em #8a3b3b; background: #2a1515; }
+.hz-etab, .hz-esort { margin: 4px 0 8px; }
+.hz-esort button { min-height: 38px; }
+.hz-list li.hz-erow { display: flex; align-items: stretch; border-bottom: 1px solid var(--hair); }
+.hz-list li.hz-erow > button:first-child { flex: 1; min-width: 0; border-bottom: 0; }
+.hz-list li.hz-erow > .hz-eok { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-left: 1px solid var(--hair); background: none; font: 700 20px var(--de); color: var(--ink); cursor: pointer; padding: 0; }
+.hz-list li.hz-erow > .hz-eok[data-sure] { width: auto; padding: 0 10px; font-size: 14px; color: #c62828; }
+.hz-rcp { width: 44px; height: 44px; border-radius: 22px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
+.hz-rcp .hz-ic svg { width: 20px; height: 20px; }
+@media (max-width: 380px) { .hz-tool { min-width: 42px; height: 42px; padding: 0 8px; } .hz-tools { gap: 5px; } .hz-fbtn { padding: 0 10px; font-size: 14px; } }

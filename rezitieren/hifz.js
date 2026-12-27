@@ -25,6 +25,9 @@ window.HIFZ = function (A) {
     turn: g('turn', '1') === '1',       // automatisch umblättern
     buzz: g('buzz', '1') === '1',       // Vibration bei Fehler
     beep: g('beep', '1') === '1',       // kurzer Ton bei Fehler
+    recme: g('recme', '1') === '1',     // eigene Stimme mitschneiden
+    eold: g('eold', '1') === '1',       // frühere Fehler auf der Seite markieren
+    esort: g('esort', 'n'),             // Fehler-Liste: n häufigste | r neueste | q Koran-Reihenfolge
     lreps: +g('lreps', '3')             // Auswendig lernen: so oft vorher anhören
   };
   function thr() { return P.strict === 'l' ? 0.6 : P.strict === 'g' ? 0.8 : 0.7; }
@@ -159,8 +162,20 @@ window.HIFZ = function (A) {
 
   /* ---------- Zustand ---------- */
   var H = { page: 0, sel: null, mode: null, hide: false, st: {}, cur: -1, mist: [], play: null };
-  try { H.mist = JSON.parse(store('elifba-h-mist') || '[]') || []; } catch (e) { H.mist = []; }
-  function saveMist() { store('elifba-h-mist', JSON.stringify(H.mist.slice(-80))); }
+  /* Fehler-Verlauf: jedes Wort, das je nicht gepasst hat (Sure:Vers/Wort), wie oft und wann zuletzt. H.mist = nur diese Sitzung */
+  var EH = null;
+  try { EH = JSON.parse(store('elifba-h-err') || 'null'); } catch (e) { EH = null; }
+  if (!EH || typeof EH !== 'object') {
+    EH = {}; var old = []; try { old = JSON.parse(store('elifba-h-mist') || '[]') || []; } catch (e) {}
+    old.forEach(function (m) { if (m && m.k) EH[m.k + '/' + m.w] = { k: m.k, w: m.w, n: 1, t: m.t, said: m.said || '', f: 0, l: 0 }; });
+  }
+  function saveEH() {
+    var ks = Object.keys(EH);
+    if (ks.length > 3000) ks.sort(function (a, b) { return (EH[a].l || 0) - (EH[b].l || 0); }).slice(0, ks.length - 3000).forEach(function (x) { delete EH[x]; });
+    store('elifba-h-err', JSON.stringify(EH));
+  }
+  function ehCount() { return Object.keys(EH).length; }
+  saveEH();
   function bms() { try { return JSON.parse(store('elifba-h-bm') || '[]') || []; } catch (e) { return []; } }
   function learnDb() { try { return JSON.parse(store('elifba-h-learn') || '{}') || {}; } catch (e) { return {}; } }
   function saveLearn(d) { store('elifba-h-learn', JSON.stringify(d)); }
@@ -185,7 +200,10 @@ window.HIFZ = function (A) {
     wave: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
     spk: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     book: '<svg viewBox="0 0 24 24"><path d="M12 6.5c-1.8-1.4-4.6-2-8-2v13c3.4 0 6.2.6 8 2 1.8-1.4 4.6-2 8-2v-13c-3.4 0-6.2.6-8 2zM12 6.5v13"/></svg>',
-    chev: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'
+    chev: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    head: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
+    rec: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" class="f"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5"/></svg>'
   };
   function ic(n) { return '<span class="hz-ic" aria-hidden="true">' + ICON[n] + '</span>'; }
 
@@ -197,6 +215,7 @@ window.HIFZ = function (A) {
     '<button class="hz-tool hz-fbtn" id="hz-err" aria-label="Fehler ansehen">Fehler<span class="hz-cnt" id="hz-cnt" hidden></span></button>' +
     '<button class="hz-tool" id="hz-trb" aria-label="Deutsche Bedeutung ein- oder ausblenden" aria-pressed="false">' + ic('tr') + '</button>' +
     '<button class="hz-tool" id="hz-hide" aria-label="Text verdecken zum Auswendig-Aufsagen" aria-pressed="false">' + ic('eye') + '</button>' +
+    '<button class="hz-tool" id="hz-recs" aria-label="Meine Aufnahmen anhören">' + ic('head') + '</button>' +
     '<button class="hz-tool" id="hz-help" aria-label="Tajwīd-Farben erklärt">' + ic('help') + '</button>' +
     '</div><button class="hz-fab" id="hz-fab" aria-label="Hören, Rezitieren, Test, Auswendig lernen" aria-expanded="false">' + ic('mic') + '</button></div>' +
     '<div class="hz-menu" id="hz-menu" hidden>' +
@@ -204,7 +223,8 @@ window.HIFZ = function (A) {
     '<button data-m="recite"><span>Rezitieren</span>' + ic('mic') + '</button>' +
     '<button data-m="hide"><span>Verdeckt rezitieren</span>' + ic('eyeoff') + '</button>' +
     '<button data-m="test"><span>Test</span>' + ic('test') + '</button>' +
-    '<button data-m="learn"><span>Auswendig lernen</span>' + ic('learn') + '</button></div>';
+    '<button data-m="learn"><span>Auswendig lernen</span>' + ic('learn') + '</button>' +
+    '<button data-m="rec"><span>Nur aufnehmen</span>' + ic('rec') + '</button></div>';
   document.body.appendChild(bar);
   var $ = function (id) { return document.getElementById(id); };
   var gear = $('open-set'); if (gear) gear.onclick = settings;
@@ -308,12 +328,13 @@ window.HIFZ = function (A) {
       if (hid && H.mode === 'test' && T && T.scope && (cmpKey(k, T.scope[0]) < 0 || cmpKey(k, T.scope[1]) > 0)) hid = false;
       if (hid && H.mode === 'test' && T && T.show && T.show[gx]) hid = false;
       e.classList.toggle('hw-hid', hid);
+      e.classList.toggle('hw-old', P.eold && !st && !hid && !!EH[k + '/' + d]);
       e.classList.toggle('hw-cur', P.cur && k === curKey && d === curD);
       e.classList.toggle('hw-pl', k === plK && d === plW);
       e.classList.toggle('sel', !!(H.sel && H.sel.k === k && H.sel.w === d && !H.mode && document.querySelector('.hz-sheet')));
     }
     [].forEach.call(app.querySelectorAll('.hz-v'), function (v) { v.classList.toggle('pl', !!(H.play && H.play.k === v.dataset.a)); });
-    var n = H.mist.length, c = $('hz-cnt'); if (c) { c.hidden = !n; c.textContent = n; }
+    var n = ehCount(), c = $('hz-cnt'); if (c) { c.hidden = !n; c.textContent = n > 999 ? '999+' : n; }
     var hb = $('hz-hide'); if (hb) { hb.innerHTML = ic(H.hide ? 'eyeoff' : 'eye'); hb.classList.toggle('on', H.hide); hb.setAttribute('aria-pressed', String(H.hide)); }
     var tb = $('hz-trb'); if (tb) { tb.classList.toggle('on', P.tr); tb.setAttribute('aria-pressed', String(P.tr)); }
   }
@@ -466,15 +487,16 @@ window.HIFZ = function (A) {
       else if (type === 'err') {
         if (fin === 'not-allowed' || fin === 'service-not-allowed') { toast('Kein Zugriff auf das Mikrofon. Bitte in den Einstellungen des Geräts erlauben.', 5000); endMode(); }
         else if (fin === 'network') toast('Die Spracherkennung braucht eine Internetverbindung.', 4000);
-        else if (fin === 'audio-capture') { toast('Kein Mikrofon gefunden.'); endMode(); }
+        else if (fin === 'audio-capture') { if (RC.on) recOnlyFallback(); else { toast('Kein Mikrofon gefunden.'); endMode(); } }
         else if (fin === 'unavailable') { toast('Auf diesem Gerät ist keine Spracherkennung eingerichtet. Bitte die Google-App installieren oder aktualisieren.', 6000); endMode(); }
         else if (fin === 'language-not-supported') { toast('Arabisch wird von der Spracherkennung dieses Geräts nicht unterstützt.', 5000); endMode(); }
       }
-      else if (type === 'stop') { if (H.mode) status(); }
+      else if (type === 'stop') { if (RC.on && H.mode) { recOnlyFallback(); return; } if (H.mode) status(); }
     });
+    var a0 = M.at(opt.anchor); rcStart(a0 ? a0.key : firstKey(H.page), H.mode);
     return true;
   }
-  function stopRec(quiet) { if (R) { commit(); R = null; } STT.stop(); H.cur = -1; if (!quiet) paint(); }
+  function stopRec(quiet) { if (R) { commit(); R = null; } STT.stop(); rcStop(); H.cur = -1; if (!quiet) paint(); }
   function onHeard(fin, tmp) {
     var all = M.words(fin + ' ' + tmp), T = all.slice(R.skip);
     R.heard = (fin + ' ' + tmp).trim();
@@ -503,6 +525,7 @@ window.HIFZ = function (A) {
     if (moved) {
       var at2 = M.at(Math.min(H.cur, Q.w.length - 1));
       if (at2) { var q = at2.key.split(':'), p = A.kPageOf(+q[0], +q[1]); if (p !== H.page && P.turn) show(at2.key, at2.w); else { headUpd(at2.key); paint(); scrollToWord(at2.key, at2.w); } }
+      if (at2) rcMark(at2.key, at2.w);
       if (R.onWord) R.onWord(r);
     }
   }
@@ -515,10 +538,15 @@ window.HIFZ = function (A) {
       if (st === 2 || st === 3) {
         var at = M.at(x); if (!at) continue;
         var dup = H.mist.some(function (m) { return m.g === x; });
-        if (!dup) { H.mist.push({ g: x, k: at.key, w: at.w, t: st, said: r.said[x - r.g0] || '' }); newMist++; }
+        if (!dup) {
+          var said = r.said[x - r.g0] || '', id = at.key + '/' + at.w, now = Date.now();
+          H.mist.push({ g: x, k: at.key, w: at.w, t: st, said: said, ts: now }); newMist++;
+          var e = EH[id] || (EH[id] = { k: at.key, w: at.w, n: 0, f: now });
+          e.n++; e.l = now; e.t = st; e.said = said;
+        }
       }
     }
-    if (newMist) { saveMist(); if (P.buzz && navigator.vibrate) navigator.vibrate(120); if (P.beep) beep(); }
+    if (newMist) { saveEH(); if (P.buzz && navigator.vibrate) navigator.vibrate(120); if (P.beep) beep(); }
     R.base = H.cur; R.anchor = R.anchor; R.skip = 0;
     paint();
   }
@@ -526,7 +554,7 @@ window.HIFZ = function (A) {
   /* ---------- Modi ---------- */
   var T = null, L = null; // Test, Lernen
   function endMode(msg) {
-    stopRec(true); stopPlay(true);
+    stopRec(true); stopPlay(true); rcStop();
     H.mode = null; T = null; L = null; closePanel();
     paint(); status(); if (msg) toast(msg);
   }
@@ -535,11 +563,12 @@ window.HIFZ = function (A) {
     var listening = !!R && STT.on, playing = !!PL && !au.paused;
     var label = '', s2 = sub || '';
     if (H.mode === 'recite' || H.mode === 'single') { label = listening ? 'Ich höre zu …' : 'Rezitieren'; if (!s2) s2 = R && R.heard ? R.heard.split(' ').slice(-6).join(' ') : (H.mode === 'single' ? 'Lies den Vers vor.' : 'Fang irgendwo an zu lesen. Ich springe zur Stelle.'); }
+    else if (H.mode === 'rec') { label = 'Aufnahme läuft ' + (RC.on ? '●' : '…'); if (!s2) s2 = 'Lies laut vor. Zum Beenden auf ■ tippen.'; }
     else if (H.mode === 'test') { label = 'Test' + (T ? ' · ' + T.title : ''); if (!s2) s2 = listening ? (R && R.heard ? R.heard.split(' ').slice(-6).join(' ') : 'Ich höre zu …') : ''; }
     else if (H.mode === 'learn') { label = 'Auswendig lernen' + (L ? ' · ' + ref(L.k) : ''); if (!s2) s2 = L ? L.stepName : ''; }
     else if (PL) { label = (playing ? 'Hören · ' : 'Pausiert · ') + (H.play ? ref(H.play.k) : ref(PL.k)); if (!s2) s2 = A.KREC + (PL.reps > 1 ? ' · jeder Vers ' + PL.reps + '×' : ''); }
     var on = !!label;
-    if (box) { box.hidden = !on; $('hz-st-t').textContent = label; $('hz-st-s').textContent = s2; box.classList.toggle('live', listening); }
+    if (box) { box.hidden = !on; $('hz-st-t').textContent = label; $('hz-st-s').textContent = s2; box.classList.toggle('live', listening || (H.mode === 'rec' && RC.on)); }
     if (fab) { fab.innerHTML = ic(on ? (PL && !H.mode ? (playing ? 'pause' : 'play') : 'stop') : 'mic'); fab.classList.toggle('live', listening); fab.setAttribute('aria-label', on ? 'Anhalten' : 'Hören, Rezitieren, Test, Auswendig lernen'); }
     document.body.classList.toggle('hz-busy', on);
   }
@@ -567,7 +596,7 @@ window.HIFZ = function (A) {
       W = wordsOf(k, set);
       sheet('Ergebnis · ' + ref(k), '<p class="hz-big">' + (bad.length ? ok + ' von ' + (b - a) + ' Wörtern richtig' : 'Alles richtig gelesen. Māshāʾallāh!') + '</p>' +
         (bad.length ? '<p>Schau dir diese Wörter noch einmal an:</p><div class="hz-chips">' + bad.map(function (x) { return '<button class="hz-wchip quran hz-w" data-a="' + k + '" data-w="' + Q.d[x] + '">' + W[Q.d[x]] + '</button>'; }).join('') + '</div>' : '') +
-        '<div class="hz-acts"><button class="hz-btn" data-act="again" data-a="' + k + '">' + ic('mic') + ' Noch einmal</button><button class="hz-btn ghost" data-act="listen1" data-a="' + k + '">' + ic('spk') + ' Vers anhören</button></div>');
+        '<div class="hz-acts"><button class="hz-btn" data-act="again" data-a="' + k + '">' + ic('mic') + ' Noch einmal</button><button class="hz-btn ghost" data-act="listen1" data-a="' + k + '">' + ic('spk') + ' Vers anhören</button>' + rcBtn() + '</div>');
     });
   }
 
@@ -619,7 +648,7 @@ window.HIFZ = function (A) {
     hist.push({ t: Date.now(), r: title, p: pct }); store('elifba-h-tests', JSON.stringify(hist.slice(-30)));
     sheet('Ergebnis', '<p class="hz-big">' + pct + ' %</p><p>' + ok + ' von ' + tot + ' Wörtern richtig' + (bad ? ', ' + bad + ' falsch' : '') + (miss ? ', ' + miss + ' nicht gesagt' : '') + (hints ? ', ' + hints + '× Hilfe' : '') + '.</p>' +
       '<p class="hz-note">Die falschen Stellen sind auf der Seite rot markiert und stehen unter „Fehler“.</p>' +
-      '<div class="hz-acts"><button class="hz-btn" data-act="t-again" data-a="' + sc[0] + '" data-b="' + sc[1] + '">' + ic('mic') + ' Noch einmal</button><button class="hz-btn ghost" data-act="errs">Fehler ansehen</button></div>');
+      '<div class="hz-acts"><button class="hz-btn" data-act="t-again" data-a="' + sc[0] + '" data-b="' + sc[1] + '">' + ic('mic') + ' Noch einmal</button><button class="hz-btn ghost" data-act="errs">Fehler ansehen</button>' + rcBtn() + '</div>');
   }
   function startNextTest(scope, n) {
     needQ(function () {
@@ -817,18 +846,153 @@ window.HIFZ = function (A) {
     }
     function item(k, t, sub) { return '<li><button data-go="' + k + '"><span class="num">' + k.split(':')[0] + '</span><span class="t">' + esc(t) + '<small>' + esc(sub) + '</small></span></button></li>'; }
   }
-  function errSheet() {
-    if (!H.mist.length) { sheet('Fehler', '<p>Noch keine Fehler. Beim Rezitieren, im Test und beim Lernen sammelt die App hier die Wörter, die nicht gepasst haben.</p>'); return; }
-    var keys = []; H.mist.forEach(function (m) { if (keys.indexOf(m.k) < 0) keys.push(m.k); });
+  function dstr(t) { if (!t) return 'früher'; var d = new Date(t); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
+  function errSheet(tab) {
+    var all = Object.keys(EH).map(function (id) { var e = EH[id]; e.id = id; return e; });
+    tab = tab === 's' || tab === 'a' ? tab : (H.mist.length ? 's' : 'a');
+    if (!all.length && !H.mist.length) { sheet('Meine Fehler', '<p>Noch keine Fehler. Beim Rezitieren, im Test und beim Lernen sammelt die App hier jedes Wort, das nicht gepasst hat, und merkt sich, wie oft das passiert ist.</p>'); return; }
+    var list;
+    if (tab === 's') list = H.mist.slice().reverse().map(function (m) { var e = EH[m.k + '/' + m.w] || { k: m.k, w: m.w, n: 1, l: m.ts, t: m.t, said: m.said }; e.id = m.k + '/' + m.w; return e; });
+    else {
+      list = all.slice();
+      if (P.esort === 'r') list.sort(function (a, b) { return (b.l || 0) - (a.l || 0); });
+      else if (P.esort === 'q') list.sort(function (a, b) { return cmpKey(a.k, b.k) || a.w - b.w; });
+      else list.sort(function (a, b) { return b.n - a.n || (b.l || 0) - (a.l || 0); });
+    }
+    var more = list.length > 300 ? list.length - 300 : 0; list = list.slice(0, 300);
+    var keys = []; list.forEach(function (m) { if (keys.indexOf(m.k) < 0) keys.push(m.k); });
     var sets = {}, left = keys.length;
+    var tabs = '<div class="seg hz-etab"><button data-act="err-tab" data-v="a"' + (tab === 'a' ? ' class="on"' : '') + '>Alle (' + all.length + ')</button><button data-act="err-tab" data-v="s"' + (tab === 's' ? ' class="on"' : '') + '>Diese Sitzung (' + H.mist.length + ')</button></div>';
+    var sorts = tab === 'a' ? '<div class="seg hz-esort"><button data-act="err-sort" data-v="n"' + (P.esort === 'n' ? ' class="on"' : '') + '>Häufigste</button><button data-act="err-sort" data-v="r"' + (P.esort === 'r' ? ' class="on"' : '') + '>Neueste</button><button data-act="err-sort" data-v="q"' + (P.esort === 'q' ? ' class="on"' : '') + '>Nach Sure</button></div>' : '';
     var draw = function () {
-      var rows = H.mist.slice().reverse().map(function (m) {
+      var rows = list.map(function (m) {
         var W = sets[m.k] ? wordsOf(m.k, sets[m.k]) : null;
-        return '<li><button data-go="' + m.k + '" data-gw="' + m.w + '"><span class="hz-ew quran hz-w">' + (W ? W[m.w] : '') + '</span><span class="t">' + esc(ref(m.k)) + '<small>' + (m.t === 3 ? 'ausgelassen' : 'anders gehört' + (m.said ? ': ' + esc(m.said) : '')) + '</small></span></button></li>';
-      }).join('');
-      sheet('Fehler (' + H.mist.length + ')', '<ul class="hz-list hz-errs">' + rows + '</ul><p class="hz-note">Die Spracherkennung vergleicht Wörter, nicht die Tajwīd-Aussprache. Manchmal hört sie auch falsch, dann einfach noch einmal lesen.</p><button class="hz-btn ghost" data-act="err-clear">Liste leeren</button>');
+        var info = (m.n > 1 ? m.n + '× falsch' : '1× falsch') + ' · zuletzt ' + dstr(m.l) + ' · ' + (m.t === 3 ? 'ausgelassen' : 'anders gehört' + (m.said ? ': ' + esc(m.said) : ''));
+        return '<li class="hz-erow"><button data-go="' + m.k + '" data-gw="' + m.w + '"><span class="hz-ew quran hz-w">' + (W ? W[m.w] || '' : '') + '</span><span class="t">' + esc(ref(m.k)) + '<small>' + info + '</small></span></button>' +
+          '<button class="hz-eok" data-act="err-ok" data-id="' + esc(m.id) + '" aria-label="Geübt, aus der Liste nehmen" title="Geübt, aus der Liste nehmen">✓</button></li>';
+      }).join('') || '<li class="hz-empty">In dieser Sitzung noch keine Fehler.</li>';
+      sheet('Meine Fehler', tabs + sorts + '<ul class="hz-list hz-errs">' + rows + '</ul>' + (more ? '<p class="hz-note">… und ' + more + ' weitere.</p>' : '') +
+        '<p class="hz-note">Antippen springt zur Stelle. Mit ✓ nimmst du ein Wort heraus, wenn es jetzt sitzt. Die Spracherkennung vergleicht Wörter, nicht die Tajwīd-Aussprache. Manchmal hört sie falsch, dann einfach noch einmal lesen.</p>' +
+        '<div class="hz-acts"><button class="hz-btn ghost" data-act="err-old" data-tab="' + tab + '">' + (P.eold ? 'Frühere Fehler auf der Seite ausblenden' : 'Frühere Fehler auf der Seite zeigen') + '</button>' +
+        (all.length ? '<button class="hz-btn ghost" data-act="err-clear">Ganzen Verlauf löschen</button>' : '') + '</div>');
     };
+    if (!keys.length) draw();
     keys.forEach(function (k) { withVerse(k, function (ok, set) { sets[k] = set; if (--left === 0) draw(); }); });
+  }
+
+  /* ---------- Eigene Stimme mitschneiden und anhören (MediaRecorder, gespeichert in IndexedDB, nur auf dem Gerät) ---------- */
+  var RC = { on: false, want: false, mr: null, stream: null, chunks: [], t0: 0, marks: [], info: null };
+  function recOk() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.indexedDB); }
+  function rcBtn() { return P.recme && recOk() ? '<button class="hz-btn ghost" data-act="rc-last">' + ic('head') + ' Meine Aufnahme anhören</button>' : ''; }
+  function idb(cb) {
+    if (idb.db) { cb(idb.db); return; }
+    try {
+      var r = indexedDB.open('elifba-rec', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('r', { keyPath: 'id', autoIncrement: true }); };
+      r.onsuccess = function () { idb.db = r.result; cb(idb.db); };
+      r.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+  function recAll(cb) { idb(function (db) { if (!db) { cb([]); return; } var q = db.transaction('r').objectStore('r').getAll(); q.onsuccess = function () { cb((q.result || []).sort(function (a, b) { return b.ts - a.ts; })); }; q.onerror = function () { cb([]); }; }); }
+  function recGet(id, cb) { idb(function (db) { if (!db) { cb(null); return; } var q = db.transaction('r').objectStore('r').get(id); q.onsuccess = function () { cb(q.result || null); }; q.onerror = function () { cb(null); }; }); }
+  function recDel(id, cb) { idb(function (db) { if (!db) return; var t = db.transaction('r', 'readwrite'); t.objectStore('r').delete(id); t.oncomplete = function () { if (cb) cb(); }; }); }
+  function recPut(o, cb) {
+    idb(function (db) {
+      if (!db) { toast('Die Aufnahme konnte nicht gespeichert werden.'); return; }
+      var t = db.transaction('r', 'readwrite'), q = t.objectStore('r').add(o);
+      q.onsuccess = function () { o.id = q.result; };
+      t.oncomplete = function () { recAll(function (L) { L.slice(40).forEach(function (x) { recDel(x.id); }); }); if (cb) cb(o); };
+      t.onerror = function () { toast('Kein Platz für die Aufnahme auf dem Gerät.'); };
+    });
+  }
+  function rcMime() { var c = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus']; for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i]; return ''; }
+  function rcStart(fromKey, mode) {
+    if (!P.recme || !recOk() || RC.on || RC.want) return;
+    if (mode === 'learn' || (mode === 'test' && T && T.kind !== 'mem')) return; // viele kurze Stücke: hier nicht mitschneiden
+    RC.want = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      if (!RC.want) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var mime = rcMime(), mr;
+      try { mr = mime ? new MediaRecorder(st, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(st); } catch (e) { mr = new MediaRecorder(st); }
+      RC.stream = st; RC.mr = mr; RC.chunks = []; RC.t0 = Date.now(); RC.marks = [[0, fromKey, 0]]; RC.info = { from: fromKey, mode: mode || H.mode || 'recite' }; RC.on = true;
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) RC.chunks.push(e.data); };
+      mr.onstop = rcSave;
+      mr.start(1000); status();
+    }).catch(function () { RC.want = false; if (H.mode === 'rec') endMode(); toast('Aufnahme nicht möglich: kein Zugriff aufs Mikrofon.', 4500); });
+  }
+  function rcMark(k, w) { if (!RC.on) return; var l = RC.marks[RC.marks.length - 1]; if (!l || l[1] !== k || l[2] !== w) RC.marks.push([Date.now() - RC.t0, k, w]); }
+  function rcStop() {
+    RC.want = false; if (!RC.on) return; RC.on = false;
+    RC.dur = Date.now() - RC.t0;
+    try { RC.mr.stop(); } catch (e) {}
+    try { RC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+  }
+  function rcSave() {
+    var mr = RC.mr, chunks = RC.chunks; RC.mr = null; RC.chunks = [];
+    if (!chunks.length || RC.dur < 1500) return;
+    var marks = RC.marks, info = RC.info, to = info.from;
+    marks.forEach(function (m) { if (cmpKey(m[1], to) > 0) to = m[1]; });
+    var o = { ts: RC.t0, dur: RC.dur, from: info.from, to: to, mode: info.mode, marks: marks, mime: mr.mimeType || 'audio/webm', blob: new Blob(chunks, { type: mr.mimeType || 'audio/webm' }) };
+    recPut(o, function () { toast('Deine Aufnahme ist gespeichert. Anhören unten beim Kopfhörer.', 3500); });
+  }
+  function recOnlyFallback() { // Erkennung und Aufnahme gleichzeitig gehen nicht: weiter nur aufnehmen
+    if (R) { R = null; } STT.stop(); H.cur = -1; T = null; L = null; closePanel(); H.mode = 'rec';
+    toast('Erkennung und Aufnahme gleichzeitig gehen auf diesem Gerät nicht. Ich nehme jetzt nur auf. Wenn du Erkennung willst: Zahnrad, „Meine Stimme mitschneiden“ aus.', 7000);
+    paint(); status();
+  }
+  function startRecOnly(k) {
+    if (!recOk()) { toast('Dieser Browser kann nicht aufnehmen. Nimm Chrome, Edge, Safari oder die Android-App.', 5000); return; }
+    stopPlay(true); A.stopOthers(); stopRec(true); rcClose();
+    H.mode = 'rec'; var was = P.recme; P.recme = true; rcStart(k, 'rec'); P.recme = was; status(); show(k, 0);
+  }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  var MODE_N = { recite: 'Rezitiert', single: 'Einzelvers', test: 'Test', learn: 'Lernen', rec: 'Nur aufgenommen' };
+  function recSheet() {
+    recAll(function (L) {
+      if (!L.length) { sheet('Meine Aufnahmen', '<p>Noch keine Aufnahmen. Beim Rezitieren nimmt die App deine Stimme mit auf, wenn am Zahnrad „Meine Stimme mitschneiden“ an ist. Oder im runden Menü „Nur aufnehmen“ wählen.</p>' + (recOk() ? '' : '<p class="hz-note">Dieser Browser kann nicht aufnehmen.</p>')); return; }
+      var rows = L.map(function (r) {
+        var d = new Date(r.ts), when = dstr(r.ts) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+        var rg = ref(r.from) + (r.to && r.to !== r.from ? ' bis ' + r.to : '');
+        return '<li class="hz-erow"><button data-act="rc-play" data-id="' + r.id + '"><span class="hz-rcp">' + ic('play') + '</span><span class="t">' + esc(rg) + '<small>' + when + ' · ' + mmss(r.dur) + ' · ' + (MODE_N[r.mode] || '') + '</small></span></button>' +
+          '<button class="hz-eok" data-act="rc-del" data-id="' + r.id + '" aria-label="Aufnahme löschen">' + ic('trash') + '</button></li>';
+      }).join('');
+      sheet('Meine Aufnahmen', '<ul class="hz-list hz-errs">' + rows + '</ul><p class="hz-note">Beim Anhören läuft die Markierung mit, so siehst du, wo du gerade warst. Danach kannst du dieselbe Stelle von al-Ḥuṣarī hören und vergleichen. Die Aufnahmen bleiben nur auf diesem Gerät, die letzten 40 werden behalten.</p>');
+    });
+  }
+  var OWN = null, ownAu = null, ownTm = null;
+  function rcPlayLast() { recAll(function (L) { if (L.length) rcPlay(L[0]); else toast('Noch keine Aufnahme gespeichert.'); }); }
+  function rcPlayId(id) { recGet(id, function (r) { if (r) rcPlay(r); }); }
+  function rcPlay(r) {
+    endMode(); stopPlay(true); A.stopOthers(); rcClose();
+    OWN = r; ownAu = new Audio(URL.createObjectURL(r.blob)); ownAu.playbackRate = 1;
+    ownAu.onended = function () { rcPanel(); };
+    ownAu.play().catch(function () { toast('Abspielen nicht möglich.'); });
+    show(r.from, 0);
+    ownTm = setInterval(rcTick, 120); rcPanel();
+  }
+  function rcTick() {
+    if (!OWN || !ownAu) return;
+    var t = ownAu.currentTime * 1000, m = null;
+    for (var i = 0; i < OWN.marks.length; i++) { if (OWN.marks[i][0] <= t) m = OWN.marks[i]; else break; }
+    if (m && (!H.play || H.play.k !== m[1] || H.play.w !== m[2])) {
+      H.play = { k: m[1], w: m[2] };
+      var q = m[1].split(':'), p = A.kPageOf(+q[0], +q[1]);
+      if (p !== H.page) show(m[1], m[2]); else { paint(); scrollToWord(m[1], m[2]); }
+    }
+    var pr = $('hz-rc-t'); if (pr) pr.textContent = mmss(t) + ' / ' + mmss(OWN.dur);
+  }
+  function rcPanel() {
+    if (!OWN) return;
+    var playing = ownAu && !ownAu.paused && !ownAu.ended;
+    panel('<b>Meine Aufnahme · ' + esc(ref(OWN.from)) + (OWN.to !== OWN.from ? ' bis ' + OWN.to : '') + '</b><p><span id="hz-rc-t">' + mmss(ownAu ? ownAu.currentTime * 1000 : 0) + ' / ' + mmss(OWN.dur) + '</span> · hör genau hin, wo es hakt.</p>' +
+      '<div class="hz-acts"><button class="hz-btn" data-act="rc-pp">' + ic(playing ? 'pause' : 'play') + (playing ? ' Pause' : (ownAu && ownAu.ended ? ' Noch einmal' : ' Weiter')) + '</button><button class="hz-btn ghost" data-act="rc-husari">' + ic('spk') + ' Ḥuṣarī zum Vergleich</button><button class="hz-btn ghost" data-act="rc-x">Schließen</button></div>');
+  }
+  function rcToggle() { if (!ownAu) return; if (ownAu.paused || ownAu.ended) { if (ownAu.ended) ownAu.currentTime = 0; ownAu.play(); } else ownAu.pause(); rcPanel(); }
+  function rcClose() {
+    clearInterval(ownTm); ownTm = null;
+    if (ownAu) { try { ownAu.pause(); URL.revokeObjectURL(ownAu.src); } catch (e) {} }
+    var had = !!OWN; ownAu = null; OWN = null;
+    if (had) { H.play = null; closePanel(); paint(); }
   }
   function settings() {
     var seg = function (name, opts, val) { return '<div class="seg" data-name="' + name + '">' + opts.map(function (o) { return '<button data-v="' + o[0] + '"' + (String(val) === String(o[0]) ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; };
@@ -851,10 +1015,12 @@ window.HIFZ = function (A) {
       row('Automatisch umblättern', seg('turn', [['0', 'Aus'], ['1', 'An']], P.turn ? '1' : '0')) +
       row('Ton bei Fehler', seg('beep', [['0', 'Aus'], ['1', 'An']], P.beep ? '1' : '0')) +
       row('Vibration bei Fehler', seg('buzz', [['0', 'Aus'], ['1', 'An']], P.buzz ? '1' : '0')) +
+      row('Meine Stimme mitschneiden', seg('recme', [['0', 'Aus'], ['1', 'An']], P.recme ? '1' : '0'), 'Beim Rezitieren wird deine Stimme aufgenommen. Anhören unten beim Kopfhörer. Die Aufnahmen bleiben nur auf diesem Gerät.') +
+      row('Frühere Fehler auf der Seite zeigen', seg('eold', [['0', 'Aus'], ['1', 'An']], P.eold ? '1' : '0'), 'Wörter, die du früher falsch hattest, sind leicht rot umrandet.') +
       '<b class="hz-sub">Auswendig lernen</b>' +
       row('Vor dem Aufsagen anhören', seg('lreps', [['1', '1×'], ['2', '2×'], ['3', '3×'], ['5', '5×']], P.lreps)) +
       '<b class="hz-sub">Spracherkennung</b><p class="sh-note">' + (kind === 'android' ? 'Läuft über die Spracherkennung deines Android-Geräts.' : kind === 'web' ? 'Läuft über die Spracherkennung deines Browsers (bei Chrome über Google, braucht Internet).' : 'Dieser Browser hat keine Spracherkennung. Nimm Chrome, Edge, Safari oder die Android-App.') +
-      ' Die App speichert keine Aufnahmen. Geprüft wird, ob die Wörter stimmen, nicht die Tajwīd-Aussprache.</p>' +
+      ' Geprüft wird, ob die Wörter stimmen, nicht die Tajwīd-Aussprache.</p>' +
       '<button class="hz-btn ghost wide" data-act="app-set">Weitere Einstellungen der App</button>' +
       '<p class="sh-foot">Rezitation: Maḥmūd Khalīl al-Ḥuṣarī (Wortzeiten: quran.com). Schrift: Diyanet-Mushaf. Übersetzung: Bubenheim/Elyas.</p>', 'side');
     v.addEventListener('click', function (ev) {
@@ -862,7 +1028,7 @@ window.HIFZ = function (A) {
       var name = b.parentNode.dataset.name, val = b.dataset.v;
       [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); });
       if (name === 'dark') { A.PREF.dark = val === '1'; store('elifba-dark', val); A.applyPrefs(); return; }
-      if (name === 'tr' || name === 'cur' || name === 'turn' || name === 'buzz' || name === 'beep') P[name] = val === '1';
+      if (name === 'tr' || name === 'cur' || name === 'turn' || name === 'buzz' || name === 'beep' || name === 'recme' || name === 'eold') P[name] = val === '1';
       else if (name === 'size' || name === 'rate' || name === 'reps' || name === 'lreps') P[name] = +val;
       else P[name] = val;
       sset(name, P[name] === true ? '1' : P[name] === false ? '0' : P[name]);
@@ -902,7 +1068,24 @@ window.HIFZ = function (A) {
     else if (a === 'l-next') { if (L) { if (L.step === 0) { L.step = 1; learnStep(); } else { learnSkip(); } } }
     else if (a === 'l-peek') { if (L) { L.hide = false; paint(); setTimeout(function () { if (L) { L.hide = L.step >= 2; paint(); } }, 2000); } }
     else if (a === 'errs') errSheet();
-    else if (a === 'err-clear') { H.mist = []; saveMist(); H.st = {}; closeSheet(); paint(); }
+    else if (a === 'err-clear') {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich alle Fehler löschen? Nochmal tippen'; return; }
+      EH = {}; saveEH(); H.mist = []; H.st = {}; closeSheet(); paint(); toast('Fehler-Verlauf gelöscht.');
+    }
+    else if (a === 'err-tab') errSheet(b.dataset.v);
+    else if (a === 'err-sort') { P.esort = b.dataset.v; sset('esort', P.esort); errSheet('a'); }
+    else if (a === 'err-old') { P.eold = !P.eold; sset('eold', P.eold ? '1' : '0'); paint(); errSheet(b.dataset.tab); }
+    else if (a === 'err-ok') { delete EH[b.dataset.id]; saveEH(); var li = b.closest('li'); if (li) li.remove(); paint(); toast('Als geübt entfernt.'); }
+    else if (a === 'rc-list') recSheet();
+    else if (a === 'rc-play') { closeSheet(); rcPlayId(+b.dataset.id); }
+    else if (a === 'rc-last') { closeSheet(); rcPlayLast(); }
+    else if (a === 'rc-del') {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Löschen?'; return; }
+      recDel(+b.dataset.id, function () { var li = b.closest('li'); if (li) li.remove(); });
+    }
+    else if (a === 'rc-pp') rcToggle();
+    else if (a === 'rc-x') rcClose();
+    else if (a === 'rc-husari') { var o = OWN; rcClose(); if (o) playRange(o.from, o.to, { reps: 1, label: 'Vergleich' }); }
   }
   function learnSkip() { var lastStep = L.k === L.from ? 3 : 4; if (L.step < lastStep) { L.step++; learnStep(); } else if (L.k !== L.to) { L.k = nextKey(L.k); L.step = 0; learnStep(); } else endMode('Fertig.'); }
 
@@ -948,11 +1131,13 @@ window.HIFZ = function (A) {
       else if (m === 'hide') { H.hide = true; paint(); startRecite(null, false); }
       else if (m === 'test') testSheet();
       else if (m === 'learn') learnSheet();
+      else if (m === 'rec') startRecOnly(k);
       return;
     }
     if (b.id === 'hz-st-x') { if (H.mode === 'test' && T && T.kind === 'mem') { testDone(); return; } endMode(); stopPlay(); return; }
     if (b.closest('.hz-panel [data-act]')) { act(b); return; }
     if (b.id === 'hz-err') errSheet();
+    else if (b.id === 'hz-recs') recSheet();
     else if (b.id === 'hz-trb') { P.tr = !P.tr; sset('tr', P.tr ? '1' : '0'); render(H.page, true); }
     else if (b.id === 'hz-hide') { H.hide = !H.hide; paint(); toast(H.hide ? 'Text verdeckt. Beim Rezitieren erscheinen die Wörter, die du richtig sagst.' : 'Text wieder sichtbar.'); }
     else if (b.id === 'hz-help') legendSheet();
