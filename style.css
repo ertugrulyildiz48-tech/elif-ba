@@ -1133,6 +1133,6 @@ html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
 .mwrap { touch-action: pan-x pan-y; }
 
 /* Koran-Text: Diyanet-Font mit rotem Maddah (COLR), Lage wie im Font = wie in der PDF */
-@font-face { font-family: KDiyQ; src: url("koran/shm3.ttf?v=q2") format("truetype"); font-display: block; }
+@font-face { font-family: KDiyQ; src: url("koran/shm3.ttf?v=q3") format("truetype"); font-display: block; }
 .dpage .dl, .dpage .dtx, .dpage .db .kbas { font-family: KDiyQ, KDiy, "Amiri Quran", "Amiri", serif; }
 .hz-w .t.hw-hid { font-family: KDiy, "Amiri Quran", serif; } /* verdeckte Wörter: Maddah ohne festes Rot */
