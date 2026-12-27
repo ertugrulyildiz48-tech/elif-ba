@@ -1,0 +1,23 @@
+{
+"m0": "Die notwendige Dehnung. Nach dem Dehnungsbuchstaben folgt ein ursprüngliches Sukūn oder eine Schadda, deshalb wird sechs Zählzeiten lang gedehnt.",
+"m1": "Die verbundene und die getrennte Dehnung. Nach dem Dehnungsbuchstaben folgt ein Hamza, deshalb wird vier oder fünf Zählzeiten lang gedehnt.",
+"m2": "Die Dehnung wegen des Anhaltens und die weiche Dehnung. Wenn du auf dem Wort anhältst, wird zwei, vier oder sechs Zählzeiten lang gedehnt.",
+"m3": "Eine natürliche Dehnung, die mit einem kleinen Zeichen geschrieben wird, zum Beispiel mit dem kleinen Alif oder als Verbindungs-Dehnung. Sie wird zwei Zählzeiten lang gedehnt.",
+"m4": "Die Ghunna. Ein Klang aus der Nase, zwei Zählzeiten lang. Sie kommt beim Verbergen, bei der Verschmelzung mit Ghunna und bei der Umwandlung vor, außerdem bei Nūn und Mīm mit Schadda.",
+"m5": "Die schwere Aussprache. Die erhobenen Buchstaben werden schwer ausgesprochen, sodass sie den Mund füllen. Das gilt auch für das schwere Rā.",
+"m6": "Die Qalqala. Wenn ein Qalqala-Buchstabe ein Sukūn trägt, wird er mit einem leichten Nachhall ausgesprochen.",
+"m7": "Buchstaben, die nicht ausgesprochen werden. Sie werden geschrieben, aber nicht gelesen, zum Beispiel das Verbindungs-Hamza mitten im Satz, das Lām vor einem Sonnenbuchstaben und der Buchstabe, der ganz verschmolzen wird.",
+"h1": "Die natürliche Dehnung. Ein Alif nach Fatha, ein Wāw nach Damma oder ein Yā nach Kasra wird zwei Zählzeiten lang gedehnt.",
+"h2": "Die pflichtmäßige verbundene Dehnung. Der Dehnungsbuchstabe und das Hamza stehen im selben Wort, deshalb wird vier oder fünf Zählzeiten lang gedehnt.",
+"h3": "Die erlaubte getrennte Dehnung. Der Dehnungsbuchstabe steht am Ende des Wortes und das Hamza am Anfang des nächsten Wortes, deshalb wird vier oder fünf Zählzeiten lang gedehnt.",
+"h4": "Die notwendige Dehnung. Nach dem Dehnungsbuchstaben folgt ein ursprüngliches Sukūn oder eine Schadda, deshalb wird sechs Zählzeiten lang gedehnt.",
+"h5": "Die Verschmelzung mit Ghunna. Ein Nūn mit Sukūn oder ein Tanwīn vor Yā, Nūn, Mīm oder Wāw wird mit Ghunna verschmolzen.",
+"h6": "Die Verschmelzung ohne Ghunna. Ein Nūn mit Sukūn oder ein Tanwīn vor Lām oder Rā wird ganz und ohne Ghunna verschmolzen.",
+"h7": "Die Umwandlung. Ein Nūn mit Sukūn oder ein Tanwīn vor Bā wird mit Ghunna in ein Mīm umgewandelt.",
+"h8": "Das Verbergen. Ein Nūn mit Sukūn oder ein Tanwīn vor einem der Verbergungs-Buchstaben wird mit Ghunna verborgen.",
+"h9": "Das Verbergen mit den Lippen. Ein Mīm mit Sukūn vor Bā wird mit Ghunna verborgen.",
+"h10": "Die Verschmelzung gleicher Buchstaben. Ein Mīm mit Sukūn vor einem Mīm wird mit Ghunna in dieses verschmolzen.",
+"h11": "Die Verschmelzung verwandter Buchstaben. Zwei Buchstaben haben dieselbe Aussprachestelle, zum Beispiel das Tā und das schwere Tā. Der erste wird in den zweiten verschmolzen.",
+"h12": "Die Verschmelzung naher Buchstaben. Zwei Buchstaben haben eine nahe Aussprachestelle, zum Beispiel Lām und Rā oder Qāf und Kāf. Der erste wird in den zweiten verschmolzen.",
+"h13": "Die Qalqala. Wenn ein Qalqala-Buchstabe ein Sukūn trägt, wird er mit einem leichten Nachhall ausgesprochen."
+}

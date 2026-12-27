@@ -90,22 +90,29 @@ window.HIFZ = function (A) {
   /* Arabische Erklärung je Regel, nur im Wort-Fenster. Aufnahme rezitieren/ar/<datei>.mp3 liest GENAU diesen Text vor
      (Piper ar_JO-kareem, Bau: rezitieren/ar/LIESMICH.txt). Text geändert = neu aufnehmen. */
   var RAR = {"m0": ["m0", "الْمَدُّ اللَّازِمْ. يَأْتِي بَعْدَ حَرْفِ الْمَدِّ سُكُونٌ أَصْلِيٌّ أَوْ شَدَّةْ، فَيُمَدُّ سِتَّ حَرَكَاتْ."], "m1": ["m1", "الْمَدُّ الْمُتَّصِلُ وَالْمَدُّ الْمُنْفَصِلْ. يَأْتِي بَعْدَ حَرْفِ الْمَدِّ هَمْزَةْ، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "m2": ["m2", "الْمَدُّ الْعَارِضُ لِلسُّكُونِ وَمَدُّ اللِّينْ. إِذَا وَقَفْتَ عَلَى الْكَلِمَةْ، يُمَدُّ حَرَكَتَيْنِ أَوْ أَرْبَعًا أَوْ سِتًّا."], "m3": ["m3", "مَدٌّ طَبِيعِيٌّ يُكْتَبُ بِعَلَامَةٍ صَغِيرَةْ، كَالْأَلِفِ الصَّغِيرَةِ وَمَدِّ الصِّلَةْ، فَيُمَدُّ حَرَكَتَيْنْ."], "m4": ["m4", "الْغُنَّةْ. صَوْتٌ يَخْرُجُ مِنَ الْأَنْفِ مِقْدَارَ حَرَكَتَيْنْ، فِي الْإِخْفَاءِ وَالْإِدْغَامِ بِغُنَّةٍ وَالْإِقْلَابْ، وَفِي النُّونِ وَالْمِيمِ الْمُشَدَّدَتَيْنْ."], "m5": ["m5", "التَّفْخِيمْ. تُنْطَقُ حُرُوفُ الِاسْتِعْلَاءِ مُفَخَّمَةً، يَمْتَلِئُ بِهَا الْفَمْ، وَكَذَلِكَ الرَّاءُ الْمُفَخَّمَةْ."], "m6": ["m6", "الْقَلْقَلَةْ. إِذَا سَكَنَ حَرْفٌ مِنْ حُرُوفِ الْقَلْقَلَةْ، نُطِقَ بِنَبْرَةٍ خَفِيفَةْ."], "m7": ["m7", "حُرُوفٌ لَا تُنْطَقْ. تُكْتَبُ وَلَا تُقْرَأْ، مِثْلُ هَمْزَةِ الْوَصْلِ فِي وَسَطِ الْكَلَامْ، وَاللَّامِ الشَّمْسِيَّةْ، وَالْحَرْفِ الْمُدْغَمِ إِدْغَامًا كَامِلًا."], "M.T.": ["h1", "الْمَدُّ الطَّبِيعِيُّ. أَلِفٌ بَعْدَ فَتْحَةْ، أَوْ وَاوٌ بَعْدَ ضَمَّةْ، أَوْ يَاءٌ بَعْدَ كَسْرَةْ، فَيُمَدُّ حَرَكَتَيْنْ."], "M.Mut.": ["h2", "الْمَدُّ الْوَاجِبُ الْمُتَّصِلْ. حَرْفُ الْمَدِّ وَالْهَمْزَةُ فِي كَلِمَةٍ وَاحِدَةْ، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "M.Mun.": ["h3", "الْمَدُّ الْجَائِزُ الْمُنْفَصِلْ. حَرْفُ الْمَدِّ فِي آخِرِ الْكَلِمَةْ، وَالْهَمْزَةُ فِي أَوَّلِ الْكَلِمَةِ الَّتِي بَعْدَهَا، فَيُمَدُّ أَرْبَعَ أَوْ خَمْسَ حَرَكَاتْ."], "M.Lazım": ["h4", "الْمَدُّ اللَّازِمْ. بَعْدَ حَرْفِ الْمَدِّ سُكُونٌ أَصْلِيٌّ أَوْ شَدَّةْ، فَيُمَدُّ سِتَّ حَرَكَاتْ."], "İ.M.Günne": ["h5", "الْإِدْغَامُ بِغُنَّةْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ الْيَاءِ أَوِ النُّونِ أَوِ الْمِيمِ أَوِ الْوَاوْ، تُدْغَمُ مَعَ غُنَّةْ."], "İ.B.Günne": ["h6", "الْإِدْغَامُ بِلَا غُنَّةْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ اللَّامِ أَوِ الرَّاءْ، تُدْغَمُ إِدْغَامًا كَامِلًا بِلَا غُنَّةْ."], "İklab": ["h7", "الْإِقْلَابْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ الْبَاءْ، تُقْلَبُ مِيمًا مَعَ غُنَّةْ."], "İhfa": ["h8", "الْإِخْفَاءْ. النُّونُ السَّاكِنَةُ أَوِ التَّنْوِينُ قَبْلَ حُرُوفِ الْإِخْفَاءْ، تُخْفَى مَعَ غُنَّةْ."], "Dudak İ.": ["h9", "الْإِخْفَاءُ الشَّفَوِيُّ. الْمِيمُ السَّاكِنَةُ قَبْلَ الْبَاءْ، تُخْفَى مَعَ غُنَّةْ."], "İ.Misl.": ["h10", "إِدْغَامُ الْمِثْلَيْنْ. الْمِيمُ السَّاكِنَةُ قَبْلَ الْمِيمْ، تُدْغَمُ فِيهَا مَعَ غُنَّةْ."], "İ.Mütec.": ["h11", "إِدْغَامُ الْمُتَجَانِسَيْنْ. حَرْفَانِ مِنْ مَخْرَجٍ وَاحِدْ، مِثْلُ التَّاءِ وَالطَّاءْ، فَيُدْغَمُ الْأَوَّلُ فِي الثَّانِي."], "İ.Mütek.": ["h12", "إِدْغَامُ الْمُتَقَارِبَيْنْ. حَرْفَانِ مَخْرَجُهُمَا قَرِيبْ، مِثْلُ اللَّامِ وَالرَّاءْ، أَوِ الْقَافِ وَالْكَافْ، فَيُدْغَمُ الْأَوَّلُ فِي الثَّانِي."], "Kalkale": ["h13", "الْقَلْقَلَةْ. إِذَا سَكَنَ حَرْفٌ مِنْ حُرُوفِ الْقَلْقَلَةْ، نُطِقَ بِنَبْرَةٍ خَفِيفَةْ."]};
+  /* Deutsche Übersetzung derselben Erklärung (je Aufnahme-Datei). Ton rezitieren/de/<datei>.mp3 (Piper Thorsten) liest GENAU diesen Text. */
+  var RDE = {"m0": "Die notwendige Dehnung. Nach dem Dehnungsbuchstaben folgt ein ursprüngliches Sukūn oder eine Schadda, deshalb wird sechs Zählzeiten lang gedehnt.", "m1": "Die verbundene und die getrennte Dehnung. Nach dem Dehnungsbuchstaben folgt ein Hamza, deshalb wird vier oder fünf Zählzeiten lang gedehnt.", "m2": "Die Dehnung wegen des Anhaltens und die weiche Dehnung. Wenn du auf dem Wort anhältst, wird zwei, vier oder sechs Zählzeiten lang gedehnt.", "m3": "Eine natürliche Dehnung, die mit einem kleinen Zeichen geschrieben wird, zum Beispiel mit dem kleinen Alif oder als Verbindungs-Dehnung. Sie wird zwei Zählzeiten lang gedehnt.", "m4": "Die Ghunna. Ein Klang aus der Nase, zwei Zählzeiten lang. Sie kommt beim Verbergen, bei der Verschmelzung mit Ghunna und bei der Umwandlung vor, außerdem bei Nūn und Mīm mit Schadda.", "m5": "Die schwere Aussprache. Die erhobenen Buchstaben werden schwer ausgesprochen, sodass sie den Mund füllen. Das gilt auch für das schwere Rā.", "m6": "Die Qalqala. Wenn ein Qalqala-Buchstabe ein Sukūn trägt, wird er mit einem leichten Nachhall ausgesprochen.", "m7": "Buchstaben, die nicht ausgesprochen werden. Sie werden geschrieben, aber nicht gelesen, zum Beispiel das Verbindungs-Hamza mitten im Satz, das Lām vor einem Sonnenbuchstaben und der Buchstabe, der ganz verschmolzen wird.", "h1": "Die natürliche Dehnung. Ein Alif nach Fatha, ein Wāw nach Damma oder ein Yā nach Kasra wird zwei Zählzeiten lang gedehnt.", "h2": "Die pflichtmäßige verbundene Dehnung. Der Dehnungsbuchstabe und das Hamza stehen im selben Wort, deshalb wird vier oder fünf Zählzeiten lang gedehnt.", "h3": "Die erlaubte getrennte Dehnung. Der Dehnungsbuchstabe steht am Ende des Wortes und das Hamza am Anfang des nächsten Wortes, deshalb wird vier oder fünf Zählzeiten lang gedehnt.", "h4": "Die notwendige Dehnung. Nach dem Dehnungsbuchstaben folgt ein ursprüngliches Sukūn oder eine Schadda, deshalb wird sechs Zählzeiten lang gedehnt.", "h5": "Die Verschmelzung mit Ghunna. Ein Nūn mit Sukūn oder ein Tanwīn vor Yā, Nūn, Mīm oder Wāw wird mit Ghunna verschmolzen.", "h6": "Die Verschmelzung ohne Ghunna. Ein Nūn mit Sukūn oder ein Tanwīn vor Lām oder Rā wird ganz und ohne Ghunna verschmolzen.", "h7": "Die Umwandlung. Ein Nūn mit Sukūn oder ein Tanwīn vor Bā wird mit Ghunna in ein Mīm umgewandelt.", "h8": "Das Verbergen. Ein Nūn mit Sukūn oder ein Tanwīn vor einem der Verbergungs-Buchstaben wird mit Ghunna verborgen.", "h9": "Das Verbergen mit den Lippen. Ein Mīm mit Sukūn vor Bā wird mit Ghunna verborgen.", "h10": "Die Verschmelzung gleicher Buchstaben. Ein Mīm mit Sukūn vor einem Mīm wird mit Ghunna in dieses verschmolzen.", "h11": "Die Verschmelzung verwandter Buchstaben. Zwei Buchstaben haben dieselbe Aussprachestelle, zum Beispiel das Tā und das schwere Tā. Der erste wird in den zweiten verschmolzen.", "h12": "Die Verschmelzung naher Buchstaben. Zwei Buchstaben haben eine nahe Aussprachestelle, zum Beispiel Lām und Rā oder Qāf und Kāf. Der erste wird in den zweiten verschmolzen.", "h13": "Die Qalqala. Wenn ein Qalqala-Buchstabe ein Sukūn trägt, wird er mit einem leichten Nachhall ausgesprochen."};
+  function rKey(r) { return r === 'm1a' ? 'M.Mut.' : r === 'm1b' ? 'M.Mun.' : r; }
   var arA = null, arB = null;
   function arStop() { if (arA) { arA.pause(); arA.onended = arA.onerror = null; } if (arB) arB.classList.remove('on'); arB = null; }
-  function arPlay(r, b) {
-    var x = RAR[r]; if (!x) return;
+  function arPlay(r, b, de) {
+    var x = RAR[rKey(r)]; if (!x) return;
     if (arB === b) { arStop(); return; }
     arStop(); A.stopOthers(); stopPlay(true);
-    arA = arA || new Audio(); arA.src = 'rezitieren/ar/' + x[0] + '.mp3?v=a1'; arB = b; b.classList.add('on');
-    arA.onended = arStop; arA.onerror = function () { arStop(); toast('Die arabische Erklärung konnte nicht geladen werden.'); };
+    arA = arA || new Audio(); arA.src = de ? 'rezitieren/de/' + x[0] + '.mp3?v=d1' : 'rezitieren/ar/' + x[0] + '.mp3?v=a1'; arB = b; b.classList.add('on');
+    arA.onended = arStop; arA.onerror = function () { arStop(); toast(de ? 'Die deutsche Erklärung konnte nicht geladen werden.' : 'Die arabische Erklärung konnte nicht geladen werden.'); };
     var pr = arA.play(); if (pr && pr.catch) pr.catch(function () {});
   }
   function ruleAr(r) {
-    var x = RAR[r]; if (!x) return '';
-    return '<p class="hz-arx" dir="rtl" lang="ar">' + esc(x[1]) + '</p><button class="hz-btn ghost hz-arb" data-act="ar-say" data-r="' + esc(r) + '">' + ic('spk') + ' Arabisch anhören</button>';
+    var x = RAR[rKey(r)]; if (!x) return '';
+    var de = RDE[x[0]];
+    return '<p class="hz-arx" dir="rtl" lang="ar">' + esc(x[1]) + '</p>' + (de ? '<p class="hz-dex" lang="de">' + esc(de) + '</p>' : '') +
+      '<div class="hz-acts two hz-arbs"><button class="hz-btn ghost hz-arb" data-act="ar-say" data-r="' + esc(r) + '">' + ic('spk') + ' Arabisch anhören</button>' +
+      (de ? '<button class="hz-btn ghost hz-arb" data-act="de-say" data-r="' + esc(r) + '">' + ic('spk') + ' Deutsch anhören</button>' : '') + '</div>';
   }
   function ruleLi(r, ar) {
     var xa = ar ? ruleAr(r) : '';
+    if (r === 'm1a' || r === 'm1b') { var y = MED[1], mt = r === 'm1a'; return '<li><i style="background:' + y.c + '"></i><div><b>' + (mt ? 'Verbundene Dehnung' : 'Getrennte Dehnung') + '</b><small class="hz-lt">' + (mt ? 'Medd-i muttasıl' : 'Medd-i munfasıl') + '</small><p>' + (mt ? 'Dehnungsbuchstabe und Hamza im selben Wort: ' : 'Dehnungsbuchstabe am Wortende, Hamza am Anfang des nächsten Wortes: ') + esc(y.d) + '</p>' + xa + '</div></li>'; }
     if (/^m\d$/.test(r)) { var x = MED[+r.slice(1)]; return '<li><i style="background:' + x.c + '"></i><div><b>' + esc(x.t) + '</b><small class="hz-lt">' + esc(x.s) + '</small><p>' + esc(x.d) + '</p>' + xa + '</div></li>'; }
     return '<li><i style="background:' + ruleColor(r) + '"></i><div><b>' + esc(RN[r]) + '</b><small class="hz-lt">' + esc(RT[r]) + '</small><p>' + esc(A.KDESC[r] || '') + '</p>' + xa + '</div></li>';
   }
@@ -737,6 +744,8 @@ window.HIFZ = function (A) {
     withVerse(k, function (ok, set) {
       var W = wordsOf(k, set), w = W[d] || '', plain = w.replace(/<[^>]+>/g, '');
       var rules = wordRules(w), s = +k.split(':')[0];
+      // Verbundene oder getrennte Dehnung: im Wort-Fenster nur die Regel nennen, die hier wirklich gilt
+      var mi = rules.indexOf('m1'); if (mi > -1) { var h2 = /class="r2"/.test(w), h3 = /class="r3"/.test(w); if (h2 !== h3) rules[mi] = h2 ? 'm1a' : 'm1b'; }
       var v = sheet(plain, '<div class="hz-wbig quran hz-w" dir="rtl">' + w + '</div>' +
         '<div class="hz-acts two"><button class="hz-btn ghost" data-act="w-play" data-a="' + k + '" data-w="' + d + '" id="hz-wp">' + ic('wave') + ' Wort anhören</button><button class="hz-btn ghost" data-act="listen1" data-a="' + k + '">' + ic('spk') + ' Vers anhören</button></div>' +
         '<button class="hz-btn ghost wide" data-act="vdet" data-a="' + k + '">' + ic('book') + ' Versdetails öffnen</button>' +
@@ -868,8 +877,8 @@ window.HIFZ = function (A) {
   /* ---------- Klicks ---------- */
   function act(b) {
     var a = b.dataset.act, k = b.dataset.a;
-    if (a !== 'ar-say') arStop();
-    if (a === 'ar-say') arPlay(b.dataset.r, b);
+    if (a !== 'ar-say' && a !== 'de-say') arStop();
+    if (a === 'ar-say' || a === 'de-say') arPlay(b.dataset.r, b, a === 'de-say');
     else if (a === 'w-play') playWord(k, +b.dataset.w);
     else if (a === 'listen1') { closeSheet(); playRange(k, k, { reps: 1, label: 'Vers' }); }
     else if (a === 'from') { closeSheet(); playRange(k, rangeEnd(k)); }

@@ -1136,3 +1136,6 @@ html.dark .dpage.book .dhb.orn .dhi .b { fill: #1a1a1a; }
 @font-face { font-family: KDiyQ; src: url("koran/shm3.ttf?v=q3") format("truetype"); font-display: block; }
 .dpage .dl, .dpage .dtx, .dpage .db .kbas { font-family: KDiyQ, KDiy, "Amiri Quran", "Amiri", serif; }
 .hz-w .t.hw-hid { font-family: KDiy, "Amiri Quran", serif; } /* verdeckte Wörter: Maddah ohne festes Rot */
+.hz-wbig.quran { font-family: KDiyQ, KDiy, "Amiri Quran", serif; } /* Wort-Fenster: rotes Maddah wie im Mushaf */
+.hz-dex { margin: .3em 0 .5em; color: var(--ink); }
+.hz-arbs { margin-top: .2em; }
