@@ -1151,3 +1151,9 @@ html.dark .hz-w .t.hw-old { box-shadow: 0 0 0 .07em #8a3b3b; background: #2a1515
 .hz-rcp { width: 44px; height: 44px; border-radius: 22px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
 .hz-rcp .hz-ic svg { width: 20px; height: 20px; }
 @media (max-width: 380px) { .hz-tool { min-width: 42px; height: 42px; padding: 0 8px; } .hz-tools { gap: 5px; } .hz-fbtn { padding: 0 10px; font-size: 14px; } }
+/* Rezitieren: deutsche Wortbedeutung im Wort-Fenster */
+.hz-wmean { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 12px; text-align: center; }
+.hz-wmean small { display: block; color: var(--muted); font-size: 13px; }
+.hz-wmean .hz-wmt { margin: .15em 0 .5em; font-size: 1.35em; font-weight: 600; color: var(--ink); }
+.hz-wmean .hz-btn { margin: 0 auto 6px; }
+.hz-wmean .hz-wsrc { font-size: 12px; }

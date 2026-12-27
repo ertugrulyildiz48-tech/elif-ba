@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[114]={"1":["sag","ich suche Zuflucht","beim Herrn","der Menschen"],"2":["dem König","der Menschen"],"3":["dem Gott","der Menschen"],"4":["vor","dem Übel","des Einflüsterers","des Sich-Zurückziehenden"],"5":["der","einflüstert","in","die Brüste","der Menschen"],"6":["von","den Dschinn","und den Menschen"]};

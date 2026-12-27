@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[112]={"1":["sag","Er","(ist) Allah","der Eine"],"2":["Allah","der Unabhängige (auf den alle angewiesen sind)"],"3":["nicht","hat Er gezeugt","und nicht","wurde Er gezeugt"],"4":["und nicht","ist","Ihm","gleich","irgendeiner"]};

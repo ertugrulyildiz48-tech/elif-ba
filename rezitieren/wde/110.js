@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[110]={"1":["wenn","kommt","die Hilfe","Allahs","und der Sieg"],"2":["und du siehst","die Menschen","eintreten","in","die Religion","Allahs","in Scharen"],"3":["so preise","mit dem Lob","deines Herrn","und bitte Ihn um Vergebung","gewiss, Er","ist","Reue-Annehmend"]};

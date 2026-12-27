@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[107]={"1":["hast du gesehen","den, der","leugnet","das Gericht"],"2":["das ist","der, der","wegstößt","die Waise"],"3":["und nicht","anspornt","zur","Speisung","des Armen"],"4":["also wehe","den Betenden"],"5":["die","sie","um","ihr Gebet","achtlos sind"],"6":["die","sie","gesehen werden wollen"],"7":["und verweigern","die Hilfeleistung"]};

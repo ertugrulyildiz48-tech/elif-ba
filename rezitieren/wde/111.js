@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[111]={"1":["zugrunde gehen sollen","die Hände","Abu","Lahabs","und zugrunde ging er"],"2":["nicht","nützte","ihm","sein Besitz","und was","er erworben hat"],"3":["er wird ausgesetzt sein","einem Feuer","voller","Flammen"],"4":["und seine Frau","die Trägerin","des Brennholzes"],"5":["an","ihrem Hals","ein Strick","aus","Palmfasern"]};

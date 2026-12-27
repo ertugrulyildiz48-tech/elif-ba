@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[105]={"1":["hast du nicht","gesehen","wie","verfuhr","dein Herr","mit den Leuten","des Elefanten"],"2":["hat Er nicht","gemacht","ihre List","in","Verirrung (zunichte)"],"3":["und Er sandte","über sie","Vögel","in Scharen"],"4":["die sie bewarfen","mit Steinen","aus","gebranntem Lehm"],"5":["und Er machte sie","wie Halme","abgefressen"]};

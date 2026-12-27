@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[106]={"1":["für die Vertrautheit","der Quraisch"],"2":["ihre Vertrautheit","(mit) der Reise","des Winters","und des Sommers"],"3":["so sollen sie dienen","dem Herrn","dieses","Hauses"],"4":["der","sie gespeist hat","gegen","Hunger","und ihnen Sicherheit gab","vor","Furcht"]};

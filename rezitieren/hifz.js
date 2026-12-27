@@ -106,6 +106,22 @@ window.HIFZ = function (A) {
     arA.onended = arStop; arA.onerror = function () { arStop(); toast(de ? 'Die deutsche Erklärung konnte nicht geladen werden.' : 'Die arabische Erklärung konnte nicht geladen werden.'); };
     var pr = arA.play(); if (pr && pr.catch) pr.catch(function () {});
   }
+  // Deutsche Wortbedeutung (aus dem Englischen von quran.com übertragen), Ton: Piper Thorsten
+  function wmPlay(h, b) {
+    if (arB === b) { arStop(); return; }
+    arStop(); A.stopOthers(); stopPlay(true);
+    arA = arA || new Audio(); arA.src = 'rezitieren/wde/a/' + h + '.mp3?v=w1'; arB = b; b.classList.add('on');
+    arA.onended = arStop; arA.onerror = function () { arStop(); toast('Die Wortbedeutung konnte nicht geladen werden.'); };
+    var pr = arA.play(); if (pr && pr.catch) pr.catch(function () {});
+  }
+  function wmHash(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  var wdWait = {};
+  function needWD(s, cb) {
+    if (window.HWD && window.HWD[s]) return cb(true);
+    if (wdWait[s]) { wdWait[s].push(cb); return; }
+    wdWait[s] = [cb];
+    loadScript('rezitieren/wde/' + s + '.js?v=w1', function () { var l = wdWait[s]; wdWait[s] = null; l.forEach(function (f) { f(!!(window.HWD && window.HWD[s])); }); });
+  }
   function ruleAr(r) {
     var x = RAR[rKey(r)]; if (!x) return '';
     var de = RDE[x[0]];
@@ -775,7 +791,7 @@ window.HIFZ = function (A) {
       var rules = wordRules(w), s = +k.split(':')[0];
       // Verbundene oder getrennte Dehnung: im Wort-Fenster nur die Regel nennen, die hier wirklich gilt
       var mi = rules.indexOf('m1'); if (mi > -1) { var h2 = /class="r2"/.test(w), h3 = /class="r3"/.test(w); if (h2 !== h3) rules[mi] = h2 ? 'm1a' : 'm1b'; }
-      var v = sheet(plain, '<div class="hz-wbig quran hz-w" dir="rtl">' + w + '</div>' +
+      var v = sheet(plain, '<div class="hz-wbig quran hz-w" dir="rtl">' + w + '</div>' + '<div class="hz-wmean" id="hz-wm" hidden></div>' +
         '<div class="hz-acts two"><button class="hz-btn ghost" data-act="w-play" data-a="' + k + '" data-w="' + d + '" id="hz-wp">' + ic('wave') + ' Wort anhören</button><button class="hz-btn ghost" data-act="listen1" data-a="' + k + '">' + ic('spk') + ' Vers anhören</button></div>' +
         '<button class="hz-btn ghost wide" data-act="vdet" data-a="' + k + '">' + ic('book') + ' Versdetails öffnen</button>' +
         '<div class="hz-de-box" id="hz-wde"></div>' +
@@ -783,6 +799,14 @@ window.HIFZ = function (A) {
         (rules.length ? '<b class="hz-sub">Tajwīd in diesem Wort</b><ul class="hz-leg sm">' + rules.map(function (r) { return ruleLi(r, 1); }).join('') + '</ul>' : ''), 'pop');
       needW(s, function (okw) { var b = v.querySelector('#hz-wp'); var vv = okw && window.HW[s].v[k.split(':')[1]]; if (b && !(vv && vv[2][d])) { b.disabled = true; b.title = 'Kein genau passender Ausschnitt'; } });
       var q = k.split(':');
+      needWD(s, function (okd) {
+        var e = v.querySelector('#hz-wm'), r = okd && window.HWD[s][q[1]], t = r && r[d];
+        if (!e || !t) return;
+        e.innerHTML = '<small>Bedeutung des Wortes</small><p class="hz-wmt" lang="de">' + esc(t) + '</p>' +
+          '<button class="hz-btn ghost" data-act="wm-say" data-h="' + wmHash(t) + '">' + ic('spk') + ' Bedeutung anhören</button>' +
+          '<small class="hz-wsrc">Wortbedeutung aus dem Englischen übertragen (quran.com)</small>';
+        e.hidden = false;
+      });
       A.kDeLoad([A.kDeJuz(+q[0], +q[1])], function () { var e = v.querySelector('#hz-wde'); if (e) e.innerHTML = '<small>Bedeutung des Verses</small><p>' + esc(A.kDeText(+q[0], +q[1])) + '</p>'; });
     });
   }
@@ -1043,6 +1067,7 @@ window.HIFZ = function (A) {
   /* ---------- Klicks ---------- */
   function act(b) {
     var a = b.dataset.act, k = b.dataset.a;
+    if (a === 'wm-say') { wmPlay(b.dataset.h, b); return; }
     if (a !== 'ar-say' && a !== 'de-say') arStop();
     if (a === 'ar-say' || a === 'de-say') arPlay(b.dataset.r, b, a === 'de-say');
     else if (a === 'w-play') playWord(k, +b.dataset.w);

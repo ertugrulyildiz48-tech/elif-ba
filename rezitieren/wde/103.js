@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[103]={"1":["bei der Zeit"],"2":["gewiss","der Mensch","ist wahrlich in","Verlust"],"3":["außer","denen, die","glauben","und tun","die rechtschaffenen Werke","und sich gegenseitig empfehlen","die Wahrheit","und sich gegenseitig empfehlen","die Geduld"]};

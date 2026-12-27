@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[108]={"1":["gewiss, Wir","haben dir gegeben","den Kauthar (die Fülle)"],"2":["so bete","zu deinem Herrn","und opfere"],"3":["gewiss","dein Hasser","er (ist)","der Abgeschnittene"]};

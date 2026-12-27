@@ -1,0 +1,1 @@
+window.HWD=window.HWD||{};window.HWD[113]={"1":["sag","ich suche Zuflucht","beim Herrn","des Tagesanbruchs"],"2":["vor","dem Übel","dessen, was","Er erschaffen hat"],"3":["und vor","dem Übel","der Finsternis","wenn","sie hereinbricht"],"4":["und vor","dem Übel","der Hexen, die blasen","in","die Knoten"],"5":["und vor","dem Übel","eines Neiders","wenn","er neidet"]};
