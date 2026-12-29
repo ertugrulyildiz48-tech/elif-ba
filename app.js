@@ -1041,6 +1041,9 @@
     if (L.id !== 0) h += '</section>';
     if (L.id !== 0 && L.steps && !(L.when && L.how)) h += '<section id="anwenden"><h2>So wendest du es an</h2><ol class="steps">' + L.steps.map(function (s) { return '<li>' + txt(s) + '</li>'; }).join('') + '</ol></section>';
     if (L.mistake) h += '<div class="warn"><b>Typischer Fehler</b>' + txt(L.mistake) + '</div>';
+    // Verweis auf „Meine arabische Nachhilfe“ (nachhilfe/), wo dasselbe Thema aus dem Unterricht steht
+    var NHL = { 0: ['t1', 'Tajwīd, Istiʿāḏa und Basmala'], 12: ['t2-0', 'Nūn sākina und Tanwīn'], 13: ['t2-3', 'Idghām'], 14: ['t2-3', 'Idghām'], 15: ['t2-4', 'Iqlāb'], 16: ['t2-2', 'Iẓhār'], 17: ['t2-5', 'Ikhfāʾ'] }[L.id];
+    if (NHL) h += '<a class="nhlink" href="nachhilfe/#' + NHL[0] + '"><b>Meine arabische Nachhilfe</b><span>' + esc(NHL[1]) + ': mehr Beispiele zum Anhören und eine Übung →</span></a>';
     var heft = sectionsHtml(L);
     if (DROPPED) h += '<p class="hint heftnote">Die Lese- und Silbenübungen ohne Ton machst du im Heft (S. ' + L.pages[0] + (L.pages[1] !== L.pages[0] ? '–' + L.pages[1] : '') + ').</p>';
     h += LOOSE.map(function (a) { return '<span class="anc" id="' + a + '"></span>'; }).join('');
@@ -1083,6 +1086,7 @@
       '<a class="tb' + (view === 'gebet' ? ' on' : '') + '" href="gebet/">Gebet</a>' +
       '<a class="tb' + (view === 'dua' ? ' on' : '') + '" href="dua/">Bittgebete</a>' +
       '<a class="tb' + (view === 'vok' ? ' on' : '') + '" href="vok/">Vokabeln</a>' +
+      '<a class="tb' + (view === 'nh' ? ' on' : '') + '" href="nachhilfe/">Nachhilfe</a>' +
       '<button class="tb gear" id="open-set" aria-label="Einstellungen">' + GEAR + '</button>';
     top.appendChild(nav);
     document.getElementById('open-set').onclick = openSettings;
@@ -1503,7 +1507,7 @@
   var KDRULE = ['', 'M.T.', 'M.Mut.', 'M.Mun.', 'M.Lazım', 'İ.M.Günne', 'İ.B.Günne', 'İklab', 'İhfa', 'Dudak İ.', 'İ.Misl.', 'İ.Mütec.', 'İ.Mütek.', 'Kalkale'];
   (function () {
     var css = '';
-    for (var i = 1; i < KDRULE.length; i++) { var r = D.rules[KDRULE[i]]; if (r) css += 'html.tj .dpage i.r' + i + '{color:' + r.color + '}html.dark.tj .dpage i.r' + i + '{color:' + r.color + ';filter:brightness(1.7)}'; }
+    for (var i = 1; i < KDRULE.length; i++) { var r = D.rules[KDRULE[i]]; if (r) css += 'html.tj .dpage i.r' + i + ',html.tj .nhc i.r' + i + '{color:' + r.color + '}html.dark.tj .dpage i.r' + i + ',html.dark.tj .nhc i.r' + i + '{color:' + r.color + ';filter:brightness(1.7)}'; }
     // Medina-Farbschema (html.tjm): Regel-Nummern auf die 8 Medina-Farben, abgeleitete Zeichen x14–x18
     var SC = '.dpage,html.tj.tjm .hz-w'.split(',');
     KMED.forEach(function (m) {
@@ -2110,7 +2114,7 @@
   // Menü: alle Reiter der App und die Einstellungen
   function kMenu() {
     var v = kSheet('<b>Elif Ba Ikra</b><ul class="list kmenu">' +
-      [['./', 'Lektionen'], ['koran/', 'Koran'], ['rezitieren/', 'Rezitieren'], ['gebet/', 'Gebet'], ['dua/', 'Bittgebete'], ['vok/', 'Vokabeln']].map(function (x) { return '<li><a href="' + x[0] + '"><span class="t">' + x[1] + '</span></a></li>'; }).join('') +
+      [['./', 'Lektionen'], ['koran/', 'Koran'], ['rezitieren/', 'Rezitieren'], ['gebet/', 'Gebet'], ['dua/', 'Bittgebete'], ['vok/', 'Vokabeln'], ['nachhilfe/', 'Meine arabische Nachhilfe']].map(function (x) { return '<li><a href="' + x[0] + '"><span class="t">' + x[1] + '</span></a></li>'; }).join('') +
       '<li><button class="kmset"><span class="t">Einstellungen</span></button></li></ul>');
     v.querySelector('.kmset').onclick = function () { v.remove(); openSettings(); };
   }
@@ -2235,6 +2239,14 @@
     topBar('vok');
     window.VOK({ esc: esc, store: store, sname: sname, kArNum: kArNum,
       qWords: function (k) { var o = K.set; K.set = 'v'; var r = kWords(k).w; K.set = o; return r; },
+      stopOthers: function () { audio.pause(); TTS.stop(); } });
+  }
+  else if (view === 'nh' && window.NH) {
+    // Meine arabische Nachhilfe (nachhilfe/nh.js): Themen aus Ertugruls Arabischunterricht, Diyanet-Schrift über kWords mit eigenem Satz 'n'
+    topBar('nh');
+    window.NH({ esc: esc, store: store, sname: sname, say: say, playClip: playClip,
+      qWords: function (k) { var o = K.set; K.set = 'n'; var r = kWords(k).w; K.set = o; return r; },
+      stopTTS: function () { TTS.stop(); },
       stopOthers: function () { audio.pause(); TTS.stop(); } });
   }
   else if (view === 'hifz' && window.HIFZ && window.HMATCH) {
